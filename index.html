@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Своя игра</title>
+<meta name="claude:search" content="Игра в стиле телевикторины «Своя игра» на исторические темы для двух команд: синее табло с темами по строкам и ценами по столбцам в тёмной студии с лучами прожекторов, стеклянные подиумы команд внизу, своя музыка на время обдумывания. Три тура, вопросы с четырьмя вариантами, таймер, кот в мешке, аукцион, вопрос без риска и финал со ставками. Темы: Грузия, КНДР, СССР, Ельцин и 90-е, великие битвы и другие.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Своя игра">
+<meta name="theme-color" content="#0c0b2a">
+<style>
+/* VOICE: TV quiz show studio, loud and festive, like a Sunday-evening broadcast
+   IDEA: the studio screen of a classic televised quiz: blue board, gold prices, players on podiums
+   PICTURE: the board itself, themes as rows and prices as columns, with team podiums under it
+   COLOUR and TYPE: dark studio with soft spotlight beams, broadcast blue board, gold numbers, orange podium rail; Yanone Kaffeesatz + Rubik
+   LAYOUT: top strip with round and reset, board full width, podiums below; question takes over the whole board screen */
+:root{color-scheme:dark;--bg:#0c0b2a;--bg2:#06051a;--blue:#0d1f9e;--blue2:#1a34c4;--line:#4a63e0;--gold:#ffd76a;--ink:#fff;--org:#f5a623;--pom:#ff5a6c;--ok:#4fd08a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(60% 50% at 18% -8%,rgb(84 104 255/.38),transparent 70%),radial-gradient(55% 45% at 85% -6%,rgb(168 86 255/.32),transparent 70%),radial-gradient(80% 40% at 50% 108%,rgb(40 70 255/.28),transparent 70%),linear-gradient(#0c0b2a,#06051a 60%,#04030f);background-attachment:fixed;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;background:conic-gradient(from 200deg at 18% -10%,transparent 0 10deg,rgb(140 160 255/.07) 14deg,transparent 22deg 30deg,rgb(140 160 255/.05) 34deg,transparent 42deg),conic-gradient(from 130deg at 82% -10%,transparent 0 10deg,rgb(200 140 255/.06) 14deg,transparent 22deg 30deg,rgb(200 140 255/.05) 34deg,transparent 42deg);z-index:-1}
+h1,h2{font-family:'Yanone Kaffeesatz',Rubik,sans-serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+button,input{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(12px,2.4vw,28px) max(3vw,10px) 36px}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:14px}
+.head h1{position:relative;font:700 clamp(40px,6.4vw,72px)/.95 'Yanone Kaffeesatz',sans-serif;letter-spacing:.01em;background:linear-gradient(180deg,#fffbe6 0%,#ffe28a 28%,#f2b33d 52%,#b8741c 53%,#e9a43a 72%,#ffd98a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #5a3200) drop-shadow(0 0 18px rgb(255 190 80/.35))}
+.head h1::after{content:attr(data-t);position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgb(255 255 255/.85) 50%,transparent 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s ease-in-out infinite}
+@keyframes shine{0%{background-position:120% 0}60%,100%{background-position:-60% 0}}
+.head p{margin:4px 0 0;color:#a9b0e6;font-size:15px}
+.rbadge{background:rgb(255 255 255/.06);color:var(--gold);font:600 22px 'Yanone Kaffeesatz',sans-serif;padding:6px 16px;border-radius:99px;border:1px solid rgb(255 215 106/.5);backdrop-filter:blur(6px)}
+.ghost{min-height:44px;padding:6px 18px;border-radius:99px;border:1px solid rgb(160 175 255/.45);background:rgb(255 255 255/.05);color:#e6e9ff;font:600 20px 'Yanone Kaffeesatz',sans-serif;backdrop-filter:blur(6px);transition:border-color .15s,background .15s}
+.ghost:hover{border-color:var(--gold);background:rgb(255 255 255/.1)}
+.ghost[aria-pressed=false]{opacity:.6}
+.ghost:disabled{opacity:.35;cursor:not-allowed}
+.rsw{display:inline-flex;border:1px solid rgb(255 215 106/.5);border-radius:99px;overflow:hidden;background:rgb(255 255 255/.05)}
+.rsw button{min-height:44px;padding:6px 16px;border:0;background:transparent;color:#e6e9ff;font:600 20px 'Yanone Kaffeesatz',sans-serif}
+.rsw button.on{background:var(--gold);color:#1a0a00}
+.rsw button:hover:not(.on):not(.lock){background:rgb(255 255 255/.1)}
+.rsw button.lock{opacity:.35;cursor:not-allowed}
+.logo{display:none;max-height:clamp(70px,11vw,120px);max-width:min(460px,70vw);width:auto;height:auto}
+.logo.on{display:block}
+.lbtn{font-size:16px!important}
+</style>
+<div class="wrap">
+<header class="head">
+  <div><img class="logo on" id="logo" src="logo.png" alt="Своя игра" onerror="this.classList.remove('on')"></div>
+  <div class="row" style="align-items:center"><div class="rsw" id="rsw" role="group" aria-label="Тур"><button data-rd="0">Тур 1</button><button data-rd="1">Тур 2</button><button data-rd="2">Финал</button></div><span id="rnd" hidden></span><button class="ghost" id="mus" aria-pressed="true">Музыка: вкл</button><button class="ghost" id="undo" disabled title="Вернуть последний засчитанный вопрос и очки">Отменить ход</button><button class="ghost" id="reset">Новая игра</button></div>
+</header>
+
+<style>
+.screen{background:#05061a;padding:6px;border-radius:8px;box-shadow:0 0 0 1px rgb(120 150 255/.45),0 0 70px rgb(60 90 255/.35),0 30px 60px rgb(0 0 0/.6);position:relative}
+.screen::after{content:'';position:absolute;left:8%;right:8%;bottom:-38px;height:30px;background:radial-gradient(50% 100% at 50% 0,rgb(70 100 255/.35),transparent);filter:blur(6px);pointer-events:none}
+.board{display:grid;grid-template-columns:minmax(0,2.3fr) repeat(5,minmax(0,1fr));background:linear-gradient(180deg,var(--blue2),var(--blue) 60%,#0a1680);border:1px solid var(--line)}
+.board>*{border:1px solid var(--line);min-height:clamp(48px,7.4vw,76px)}
+.cat{color:var(--gold);font:400 clamp(15px,2.2vw,27px)/1.1 'Yanone Kaffeesatz',sans-serif;text-align:center;display:grid;place-items:center;padding:6px 8px;text-shadow:0 2px 0 #050a40;overflow-wrap:break-word;hyphens:auto}
+.cell{background:transparent;color:var(--gold);font:600 clamp(20px,3.8vw,46px)/1 'Yanone Kaffeesatz',sans-serif;text-shadow:0 2px 0 #050a40;border-radius:0;transition:background .15s}
+.cell:hover:not(:disabled){background:rgb(255 255 255/.12)}
+.cell:disabled{color:transparent;text-shadow:none;cursor:default}
+.big.mel{display:inline-flex;align-items:center;gap:14px;padding:8px 26px 8px 10px;background:transparent;color:var(--gold);border:2px solid var(--gold);border-radius:99px}
+.big.mel .pi{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--gold);color:#1a0a00}.big.mel .pi svg{width:22px;height:22px;margin-left:3px}.big.mel.on{animation:pk 1s ease-in-out infinite}
+button.cat{background:transparent;border-radius:0;cursor:pointer}
+.cat.pick{animation:pk 1.4s ease-in-out infinite}.cat.pick:hover{background:rgb(255 90 108/.25)}
+@keyframes pk{50%{background:rgb(255 255 255/.12)}}
+.cat.struck{color:#7b86c9;text-decoration:line-through 3px #ff5a6c;text-shadow:none}
+.cell.x{background:rgb(0 0 0/.25)}
+.turn-line .ghost{margin-left:10px;vertical-align:middle}
+@media(max-width:600px){.board{grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(0,1fr))}.board>*{min-height:54px}}
+</style>
+<div class="screen"><main class="board" id="board" aria-label="Табло вопросов"></main></div>
+
+<style>
+.stand{margin-top:42px;--av:clamp(96px,13vw,128px)}
+.players{display:flex;justify-content:center;gap:clamp(14px,6vw,80px);flex-wrap:wrap}
+.pl{width:clamp(150px,24vw,240px);display:grid;justify-items:center;position:relative}
+.av{width:var(--av);height:var(--av);border-radius:50%;padding:4px;background:linear-gradient(135deg,#6f84ff,#2a2f7a 50%,#9a6bff);display:grid;place-items:center;transition:box-shadow .3s}
+.av>div{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a2c52,#0b0b1c 70%);display:grid;place-items:end center;overflow:hidden}
+.av svg{width:78%;height:auto;opacity:.9}
+.pl.turn .av{background:linear-gradient(135deg,#7dffb5,#1f8a4c);box-shadow:0 0 0 4px rgb(79 208 138/.25),0 0 34px rgb(79 208 138/.55)}
+.pod{width:100%;margin-top:-18px;padding:26px 12px 14px;border-radius:14px;background:linear-gradient(180deg,rgb(255 255 255/.10),rgb(255 255 255/.03));border:1px solid rgb(160 175 255/.25);box-shadow:inset 0 1px 0 rgb(255 255 255/.15),0 20px 40px rgb(0 0 0/.4);backdrop-filter:blur(8px);position:relative;overflow:hidden}
+.pod::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,#6f84ff,transparent)}
+.pl.turn .pod::before{background:linear-gradient(90deg,transparent,#4fd08a,transparent)}
+.plate input{width:100%;border:0;border-bottom:1px dashed transparent;background:transparent;color:#fff;text-align:center;font:600 clamp(22px,2.6vw,30px) 'Yanone Kaffeesatz',sans-serif;padding:2px 0}
+.plate input:hover,.plate input:focus{border-bottom-color:rgb(255 255 255/.3)}
+.score{margin-top:8px;background:#04040c;border-radius:8px;box-shadow:inset 0 2px 8px rgb(0 0 0/.8),0 0 0 1px rgb(255 255 255/.06);text-align:center;font:600 clamp(32px,4vw,46px)/1.25 'Yanone Kaffeesatz',sans-serif;color:#fff;text-shadow:0 0 12px rgb(255 255 255/.25);font-variant-numeric:tabular-nums}
+.score.neg{color:var(--pom);text-shadow:0 0 12px rgb(255 90 108/.4)}
+.pl.lead .score{color:var(--gold);text-shadow:0 0 14px rgb(255 215 106/.45)}
+.turn-line{text-align:center;margin-top:20px;font:400 24px 'Yanone Kaffeesatz',sans-serif;color:#c9cff5}
+.turn-line span{color:var(--gold)}
+.rules{color:#8f97c8;font-size:14px;margin:18px auto 0;max-width:76ch;text-align:center}
+</style>
+<section class="stand"><div class="players" id="players" aria-label="Команды"></div></section>
+<div class="turn-line" id="turn"></div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(4 4 18/.72);backdrop-filter:blur(6px);display:none;place-items:center;padding:14px;z-index:5}
+.ov.on{display:grid}
+.q{width:min(900px,100%);max-height:calc(100dvh - 28px);overflow:auto;background:linear-gradient(180deg,var(--blue2),var(--blue) 60%,#0a1680);color:#fff;padding:clamp(20px,4vw,44px);border:6px solid #05061a;outline:1px solid var(--line);outline-offset:-8px;border-radius:8px;box-shadow:0 0 0 1px rgb(120 150 255/.45),0 0 80px rgb(60 90 255/.4),0 30px 70px rgb(0 0 0/.7);animation:zoom .3s ease-out}
+@keyframes zoom{from{transform:scale(.88);opacity:0}}
+.q .meta{display:flex;justify-content:space-between;gap:10px;font:400 22px 'Yanone Kaffeesatz',sans-serif;color:#cdd6ff}
+.clock{color:#fff;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+.clock.low{color:var(--pom)}
+.q .meta b{color:var(--gold);font-size:30px;font-weight:600}
+.q h2{font:400 clamp(28px,4.4vw,46px)/1.12 'Yanone Kaffeesatz',sans-serif;color:var(--gold);text-align:center;margin:14px 0 22px;text-shadow:0 2px 0 #050a40}
+.q h2.long{font:400 clamp(21px,2.5vw,31px)/1.16 'Yanone Kaffeesatz',sans-serif;margin:10px 0 16px}
+.q p{text-align:center}
+.timer{height:8px;background:rgb(0 0 0/.35);overflow:hidden;margin:-8px 0 18px}
+.timer i{display:block;height:100%;background:var(--org);width:100%;transform-origin:left}
+.timer.run i{animation:tick var(--t,30s) linear forwards}
+@keyframes tick{to{transform:scaleX(0)}}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.opt{min-height:58px;padding:10px 16px;border:1px solid var(--line);background:rgb(0 0 20/.35);color:#fff;text-align:left;font:400 clamp(20px,2.4vw,26px)/1.15 'Yanone Kaffeesatz',sans-serif;transition:background .15s,border-color .15s}
+.opt:hover:not(:disabled){border-color:var(--gold);background:rgb(255 255 255/.1)}
+.opt:disabled{cursor:default}
+.opt.ok{background:#1f8a4c;border-color:#4fd08a}
+.opt.no{background:#b52238;border-color:#ff5a6c}
+.opt.dim{opacity:.4}
+.opt i{font-style:normal;color:var(--gold);margin-right:10px}
+.opt.ok i,.opt.no i{color:#fff}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.ans{background:rgb(0 0 20/.4);border-left:4px solid var(--gold);padding:10px 16px;margin-bottom:16px}
+.verdict{text-align:center;font:600 clamp(22px,2.8vw,30px) 'Yanone Kaffeesatz',sans-serif;color:var(--gold);margin:0 0 14px}
+.ans strong{display:block;font:600 clamp(24px,3vw,32px)/1.1 'Yanone Kaffeesatz',sans-serif;color:var(--gold);margin-bottom:4px}
+.ans span{font-size:15px;color:#dfe4ff}
+.big{min-height:48px;padding:6px 22px;border:0;border-radius:4px;background:var(--org);color:#1a0a00;font:600 24px 'Yanone Kaffeesatz',sans-serif}
+.auc{width:min(420px,100%);margin:0 auto;display:grid;gap:8px;text-align:left}
+.auc .lbl{font:400 18px 'Yanone Kaffeesatz',sans-serif;color:#cdd6ff;margin-top:6px}
+.auc .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.auc .stake{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.auc .tab,.auc .stake input,.auc .big{height:52px;min-height:52px;width:100%;border-radius:6px;margin:0}
+.auc .tab{border:2px solid rgb(255 255 255/.35)}
+.auc .tab.sel{border-color:var(--gold)}
+.auc .stake input{border:2px solid var(--gold)}
+.auc .big{margin-top:14px}
+.auc .tab:focus-visible,.auc .big:focus-visible,.auc input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.close{background:transparent;border:2px solid rgb(255 255 255/.4);color:#fff}
+.q .row{justify-content:center}
+.who{display:grid;gap:8px;margin-bottom:14px;max-width:520px;margin-inline:auto}
+.who div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who em{font:400 24px 'Yanone Kaffeesatz',sans-serif;font-style:normal;flex:1 1 140px}
+.pm{min-width:64px;min-height:44px;border:2px solid rgb(255 255 255/.35);background:transparent;color:#fff;font:600 22px 'Yanone Kaffeesatz',sans-serif}
+.pm.p:hover,.pm.p.sel{background:#1f8a4c;border-color:#4fd08a}
+.pm.m:hover,.pm.m.sel{background:#b52238;border-color:#ff5a6c}
+.special{text-align:center;padding:6px 0}
+.special svg,.catimg{width:min(220px,60%);height:auto;animation:wob 1s ease-in-out infinite alternate}
+.catimg{width:min(240px,55%);filter:drop-shadow(0 12px 24px rgb(0 0 0/.5));animation:catin .7s cubic-bezier(.2,1.4,.4,1),wob 1.2s .7s ease-in-out infinite alternate}
+@keyframes catin{from{transform:translateY(40px) scale(.6) rotate(-10deg);opacity:0}}
+@keyframes wob{to{transform:rotate(4deg) translateY(-4px)}}
+.special h2{margin:8px 0;font-size:clamp(40px,7vw,64px)}
+.special p{margin:0 0 18px;color:#dfe4ff}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+.tab{min-height:44px;padding:6px 18px;border:2px solid rgb(255 255 255/.35);background:transparent;color:#fff;font:600 22px 'Yanone Kaffeesatz',sans-serif}
+.tab.sel{background:var(--gold);color:#1a0a00;border-color:var(--gold)}
+.stake{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:16px;font:400 22px 'Yanone Kaffeesatz',sans-serif}
+.stake input,.fs{width:130px;min-height:44px;border:2px solid var(--gold);background:rgb(0 0 20/.4);color:#fff;text-align:center;font:600 24px 'Yanone Kaffeesatz',sans-serif}
+.fin{display:grid;gap:10px;margin:0 auto 16px;max-width:520px}
+.fin label{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font:400 24px 'Yanone Kaffeesatz',sans-serif}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="qt">
+  <div class="q">
+    <div class="meta"><span id="qc"></span><span class="clock" id="clock" aria-live="off"></span><b id="qv"></b></div>
+    <h2 id="qt"></h2>
+    <div id="qa"></div>
+  </div>
+</div>
+
+<style>
+.art{text-align:center;margin:-4px 0 12px}.art svg{width:min(220px,60%);height:auto;filter:drop-shadow(0 10px 20px rgb(0 0 0/.4))}
+.art img{max-width:min(240px,58%);max-height:30vh;width:auto;height:auto;border-radius:6px;box-shadow:0 12px 26px rgb(0 0 0/.5)}
+.art img.wide{max-width:min(440px,90%)}
+.art .two{display:flex;gap:10px;justify-content:center;align-items:center}.art .two img{max-width:48%;max-height:28vh}
+.slots{display:grid;gap:10px;margin:6px 0 18px}
+.slot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 14px;background:rgb(0 0 20/.35);border:1px solid var(--line)}
+.slot b{font:600 24px 'Yanone Kaffeesatz',sans-serif;color:var(--gold)}
+.slot small{grid-column:1;color:#cdd6ff;font-size:14px;overflow-wrap:anywhere}
+.slot .row{grid-column:2;grid-row:1/3;justify-content:flex-end}
+.slot label,.slot button{min-height:44px;padding:6px 14px;border:2px solid rgb(255 255 255/.35);background:transparent;color:#fff;font:600 20px 'Yanone Kaffeesatz',sans-serif;display:inline-grid;place-items:center;cursor:pointer}
+.slot label:hover,.slot button:hover,.slot label:focus-within{border-color:var(--gold)}
+.slot input{position:absolute;opacity:0;width:1px;height:1px}
+@media(max-width:560px){.slot{grid-template-columns:1fr}.slot .row{grid-column:1;grid-row:auto;justify-content:flex-start}}
+</style>
+<style>
+.splash{position:fixed;inset:0;z-index:9;display:grid;place-items:center;align-content:start;gap:clamp(12px,2.6vh,26px);padding:clamp(16px,5vh,56px) 16px 16px;overflow:auto;background:radial-gradient(60% 50% at 50% 40%,rgb(60 90 255/.35),transparent 70%),linear-gradient(#0c0b2a,#04030f);perspective:900px;transition:opacity .5s}
+.splash.off{opacity:0;pointer-events:none}
+.spin{animation:spin 7s linear infinite;transform-style:preserve-3d;display:grid;place-items:center}
+.spin>*{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.spin>.back{transform:rotateY(180deg)}
+.spin img{max-width:min(620px,82vw);max-height:30vh;filter:drop-shadow(0 20px 40px rgb(0 0 0/.6))}
+.spin span{font:700 clamp(64px,14vw,150px)/.95 'Yanone Kaffeesatz',sans-serif;text-align:center;background:linear-gradient(180deg,#fffbe6,#ffe28a 30%,#f2b33d 52%,#b8741c 53%,#ffd98a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5a3200) drop-shadow(0 0 30px rgb(255 190 80/.4))}
+@keyframes spin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
+.toss{display:grid;justify-items:center;gap:10px;perspective:800px}
+.coin{--cs:clamp(140px,22vh,210px);width:var(--cs);height:var(--cs);position:relative;transform-style:preserve-3d;margin-top:6px}
+.coin .ed{position:absolute;inset:0;border-radius:50%;background:#9a6d18}
+.coin .face{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;align-content:center;gap:2px;background:radial-gradient(circle at 35% 30%,#fff3b8,#f2c14e 45%,#c08a1e 80%);border:clamp(6px,1vh,10px) solid #d9a630;box-shadow:inset 0 0 0 3px #8a5e10,inset 0 0 22px rgb(120 70 0/.6),0 0 30px rgb(255 200 80/.35)}
+.coin .face img{width:62%;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid #8a5e10;filter:sepia(.35) saturate(1.2)}
+.coin .face b{font:700 clamp(18px,2.6vh,26px)/1 'Yanone Kaffeesatz',sans-serif;color:#5a3a00;letter-spacing:.08em;text-shadow:0 1px 0 rgb(255 240 190/.8)}
+.coin .f1{transform:translateZ(7px)}.coin .f2{transform:rotateX(180deg) translateZ(7px)}
+.tlab{font:400 clamp(20px,2.6vh,26px)/1.2 'Yanone Kaffeesatz',sans-serif;color:#c9cff5;text-align:center}
+.tlab b{color:var(--gold);font-weight:600}
+.tres{min-height:1.3em;font:600 clamp(26px,3.6vh,38px)/1.2 'Yanone Kaffeesatz',sans-serif;color:var(--gold);text-align:center}
+.splash .row{justify-content:center}
+.splash .row{gap:14px}
+.splash .row>button{box-sizing:border-box;min-width:230px;height:64px;min-height:64px;padding:0 30px;border-radius:99px;font:600 30px/1 'Yanone Kaffeesatz',sans-serif;border:2px solid transparent}
+.splash .ghost.big2{border-color:rgb(255 215 106/.6)}
+@media (orientation:portrait) and (min-height:900px){.splash{align-content:center;padding-bottom:8vh}}
+.splash .big{font-size:32px;padding:10px 40px;min-height:60px}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+<div class="splash" id="splash"><div class="spin" id="spin"><img src="logo.png" alt="Своя игра" onerror="this.closest('.spin').innerHTML='&lt;span&gt;Своя игра&lt;/span&gt;&lt;span class=back aria-hidden=true&gt;Своя игра&lt;/span&gt;'"><img class="back" src="logo.png" alt="" aria-hidden="true"></div><div class="toss"><div class="coin" id="coin"></div><div class="tlab" id="tlab"></div><div class="tres" id="tres" aria-live="polite"></div></div><div class="row"><button class="ghost big2" id="flip">Бросить монетку</button><button class="big" id="start">Начать игру</button></div></div>
+<div class="ov" id="sov" role="dialog" aria-modal="true" aria-labelledby="st">
+  <div class="q">
+    <h2 id="st">Своё оформление</h2>
+    <p>Логотип и звуки хранятся только в этом браузере и никуда не отправляются.</p>
+    <div class="slots"><div class="slot" id="lslot"></div></div><div class="slots" id="slots"></div>
+    <div class="row"><button class="big" id="sclose">Готово</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r1=[
+ {n:'Грузия',q:[
+  ['При этой царице Грузия пережила «золотой век» на рубеже XII и XIII веков. Кто она?','Царица Тамара','Правила с 1184 года, в её эпоху жил Шота Руставели.',["Нино", "Кетеван", "Русудан"]],
+  ['В 1121 году Давид IV Строитель разгромил войско сельджуков. Как называется эта битва?','Дидгорская битва','Её до сих пор называют «чудесной победой».',["Басианская битва", "Шамкорская битва", "Крцанисская битва"]],
+  ['Самая известная поэма Шота Руставели?','«Витязь в тигровой шкуре»','Написана около XII–XIII века, при царице Тамаре.',["«Мудрость лжи»", "«Отшельник»", "«Амиран-Дареджаниани»"]],
+  ['По легенде, этот царь основал Тбилиси, когда его сокол упал с фазаном в горячий источник. Кто он?','Вахтанг Горгасали','V век. Отсюда и название: «тбили» по-грузински значит «тёплый».',["Давид Строитель", "Ираклий II", "Парнаваз I"]],
+  ['В каком году Грузия восстановила независимость?','1991','Акт о восстановлении независимости принят 9 апреля 1991 года.',["1918", "1989", "1995"]]]},
+ {n:'КНДР',q:[
+  ['Столица КНДР?','Пхеньян','Город на реке Тэдонган.',["Сеул", "Кэсон", "Вонсан"]],
+  ['Основатель КНДР и «вечный президент»?','Ким Ир Сен','Руководил страной с 1948 года до смерти в 1994-м.',["Ким Чен Ир", "Ким Чен Ын", "Пак Хон Ён"]],
+  ['В каком году началась Корейская война?','1950','25 июня 1950 года. Перемирие подписали в 1953-м.',["1945", "1948", "1953"]],
+  ['По какой параллели в 1945 году разделили Корею на две зоны?','38-я параллель','Северную часть заняли советские войска, южную американские.',["17-я параллель", "40-я параллель", "49-я параллель"]],
+  ['Как называется официальная идеология КНДР?','Чучхе','Идея «опоры на собственные силы».',["Чхоллима", "Сэмаыль", "Хангыль"]]]},
+ {n:"Продолжите фразу Жириновского",q:[
+  ["«Так, тишина кругом. Я сказал — тишина. ...» Чем он объяснил, зачем понадобилась тишина?", "Звонок особой государственной важности", "Звонил, судя по всему, кто-то очень серьёзный.", ["Выступает председатель", "Идёт прямой эфир", "Телеграмма из Кремля"]],
+  ["«Ты почему не любишь женщин? ...» Второй вопрос он задал сразу, ответить не дав", "Ты почему не женился?", "Допрос в два удара.", ["Ты почему не танцуешь?", "Ты почему не служил?", "Ты почему молчишь?"]],
+  ["«Вот всем детям России в день бы пять ягод — и дети были бы ...»", "здоровее и вкуснее", "Начал за здоровье нации, закончил за кулинарию.", ["умнее и добрее", "сильнее и выше", "здоровее и счастливее"]],
+  ["«На расстоянии родственники хорошие и жена хорошая. Но если вместе, в одну квартиру — то ...»", "дурдом", "Главный вывод речи про тёщ.", ["семья", "терпение", "война"]],
+  ["«Обама говорит: у него три кнопки. Зелёную нажал — Европы нет, жёлтую нажал — Китая нет, красную нажал — России нет. Меркель говорит: а у моей бабушки было три унитаза. Но когда русские вошли в Берлин, она ...»", "обделалась в коридоре", "Анекдот из думской речи — зал лёг.", ["спрятала их в подвале", "продала за буханку хлеба", "отдала их командиру"]]]},
+ {n:'Гитлер',q:[
+  ["В какой стране родился Гитлер?", "В Австрии", "В городке Браунау-ам-Инн, в 1889 году.", ["В Германии", "В Швейцарии", "В Чехии"]],
+  ["Куда Гитлер дважды пытался поступить в 1907–1908 годах и оба раза провалился?", "В Венскую академию художеств", "Экзаменаторы сочли его рисунки слабыми.", ["В Венскую консерваторию", "В Мюнхенский университет", "В Берлинскую военную академию"]],
+  ["Как называется провалившаяся попытка Гитлера захватить власть в Мюнхене в 1923 году?", "Пивной путч", "Началась в пивной «Бюргербройкеллер». Гитлера посадили в тюрьму.", ["Капповский путч", "Ночь длинных ножей", "Хрустальная ночь"]],
+  ["Какой американский журнал назвал Гитлера «Человеком года» в 1938 году?", "Time", "Звание означает самого влиятельного человека года, а не похвалу. На обложку Time он попадал и раньше — например, в 1936 году.", ["Newsweek", "Life", "Forbes"]],
+  ["Какой немецкий журнал в 1983 году напечатал «дневники Гитлера», оказавшиеся подделкой?", "Stern", "Журнал заплатил за 60 тетрадей миллионы марок, а экспертиза нашла в бумаге материалы послевоенного производства.", ["Der Spiegel", "Bild", "Focus"]]]},
+ {n:'Музыка',q:[
+  ["В честь какого автомобиля взял псевдоним рэпер MACAN?", "Porsche", "Porsche Macan. А машины он потом обыгрывал в своих треках.", ["BMW", "Mercedes", "Lamborghini"]],
+  ["Чья это пластинка: «Страсти по Матфею», фирма «Мелодия»?", "Иоганн Себастьян Бах", "Оратория 1727 года. Её почти век не исполняли, пока в 1829 году не вернул Мендельсон.", ["Георг Фридрих Гендель", "Людвиг ван Бетховен", "Антонио Вивальди"]],
+  ["Угадай мелодию! Послушайте отрывок: что это за пьеса?", "«К Элизе»", "Людвиг ван Бетховен, около 1810 года. Ноты издали только в 1867-м, через 40 лет после его смерти.", ["«Лунная соната»", "«Турецкий марш»", "«Ода к радости»"]],
+  ["Что значит слово «macan» в индонезийском языке?", "Тигр", "В индонезийском и малайском «macan» — это тигр. Звучит грозно.", ["Лев", "Барс", "Ягуар"]],
+  ["Угадай мелодию! Послушайте отрывок: что это за пьеса?", "«В пещере горного короля»", "Эдвард Григ, музыка к драме Генрика Ибсена «Пер Гюнт». Премьера — 1876 год.", ["«Полёт шмеля»", "«Танец рыцарей»", "«Марш Черномора»"]]]},
+ {n:'Губка Боб',q:[
+  ['Какие звуки издаёт улитка Гэри, питомец Губки Боба?','Мяукает','Улитка, которая ведёт себя как кот. Логика Бикини Боттом.',['Лает','Хрюкает','Свистит']],
+  ['Какой вопрос задал Патрик на уроке музыки?','«Майонез — это музыкальный инструмент?»','Сквидвард ответил: нет. Патрик уточнил про хрен. Тоже нет.',['«Кетчуп — это овощ?»','«Можно играть на мороженом?»','«Пианино съедобное?»']],
+  ["Этот фон из серии «Сквидвард — недружелюбный призрак»: рыбы вместо танцовщиц канкана. На что это отсылка?", "Тулуз-Лотрек, «Труппа мадемуазель Эглантин»", "Литография 1896 года: художники мультфильма заменили головы танцовщиц канкана на рыбьи.", ["Дега, «Голубые танцовщицы»", "Мане, «Бар в Фоли-Бержер»", "Ренуар, «Бал в Мулен де ла Галетт»"]],
+  ['За что Патрик получил единственную в жизни награду?','За то, что дольше всех ничего не делал','И он справился с этим блестяще.',['За лучший сон на камне','За самую громкую отрыжку','За поедание крабсбургеров на скорость']],
+  ['Какой номер дома у ананаса Губки Боба на улице Conch Street?','124','Адрес указан даже в его водительских правах Бикини Боттом: 124 Conch St. Права, правда, он так и не получил.',['13','42','101']]]}
+];
+
+const r2=[
+ {n:"Советская попса",q:[
+  ["В каком городе появился «Ласковый май», прежде чем группа стала известна на весь СССР?", "Оренбург", "Группу собрал Сергей Кузнецов в оренбургском интернате в 1986 году. Пел Юра Шатунов.", ["Саратов", "Самара", "Челябинск"]],
+  ["Угадай по отрывку! Кто поёт эту песню?", "Валерий Леонтьев", "Это Валерий Леонтьев, песня про полёт на дельтаплане — один из его главных хитов 80-х.", ["Михаил Боярский", "Лев Лещенко", "Юрий Антонов"]],
+  ["Кто спел «Яблоки на снегу» в 1986 году?", "Михаил Муромов", "«Яблоки на снегу, розовые на белом…» — главный хит Муромова.", ["Михаил Боярский", "Александр Серов", "Юрий Антонов"]],
+  ["«Мираж», «Звёзды нас ждут». Кто поёт в этой записи с первого альбома?", "Маргарита Суханкина", "На альбоме 1988 года поёт Суханкина, а на концертах под её голос выступали другие солистки.", ["Наталья Ветлицкая", "Ирина Салтыкова", "Татьяна Овсиенко"]],
+  ["Кто написал музыку к песне Аллы Пугачёвой «Айсберг»?", "Игорь Николаев", "1984 год, стихи Людмилы Козловой. С «Айсберга» началась слава Николаева как композитора.", ["Раймонд Паулс", "Давид Тухманов", "Александр Зацепин"]]]},
+ {n:'СССР',q:[
+  ['В каком году был образован СССР?','1922','Договор об образовании подписан 30 декабря 1922 года.',['1917','1924','1936']],
+  ['В каком году СССР запустил первый искусственный спутник Земли?','1957','4 октября 1957 года, «Спутник-1».',['1949','1955','1961']],
+  ['Как называлась политика реформ второй половины 1980-х?','Перестройка','Вместе с ней пришла гласность.',['Оттепель','Застой','НЭП']],
+  ['Кто был единственным президентом СССР?','Михаил Горбачёв','Избран в марте 1990 года, ушёл 25 декабря 1991-го.',['Борис Ельцин','Леонид Брежнев','Геннадий Янаев']],
+  ['Кто из руководителей СССР родился в Грузии?','Иосиф Сталин','Родился в Гори.',['Никита Хрущёв','Юрий Андропов','Константин Черненко']]]},
+ {n:'Heimat: Германия',q:[
+  ['В каком году пала Берлинская стена?','1989','9 ноября 1989 года.',["1961", "1990", "1991"]],
+  ['Первый канцлер ФРГ?','Конрад Аденауэр','Занимал пост с 1949 по 1963 год.',["Вилли Брандт", "Людвиг Эрхард", "Гельмут Коль"]],
+  ['Кто в 1517 году обнародовал 95 тезисов и начал Реформацию?','Мартин Лютер','По преданию, прибил их к двери церкви в Виттенберге.',["Жан Кальвин", "Ян Гус", "Ульрих Цвингли"]],
+  ['«Железный канцлер», объединивший Германию в 1871 году?','Отто фон Бисмарк','Объединял «железом и кровью».',["Гельмут фон Мольтке", "Клеменс фон Меттерних", "Фридрих Великий"]],
+  ['Какую войну в 1648 году завершил Вестфальский мир?','Тридцатилетнюю войну','Она шла с 1618 года.',["Столетнюю войну", "Семилетнюю войну", "Северную войну"]]]},
+ {n:'Ельцин и 90-е',q:[
+  ['В каком году Ельцина впервые избрали президентом РСФСР?','1991','12 июня 1991 года, на первых всенародных выборах.',['1990','1993','1996']],
+  ['С чего Ельцин выступал у Белого дома во время августовского путча 1991 года?','С танка','Фото обошло весь мир.',['С броневика','С балкона','С трибуны Мавзолея']],
+  ['В каком году в России случился дефолт?','1998','17 августа 1998 года рубль рухнул в разы.',['1993','1996','2000']],
+  ['Где в декабре 1991 года подписали соглашение о создании СНГ?','В Беловежской пуще','В резиденции Вискули, 8 декабря 1991 года.',['В Ново-Огарёве','В Алма-Ате','В Ялте']],
+  ['В каком городе Ельцин в 1994 году взял палочку и дирижировал оркестром?','Берлин','На проводах российских войск из Германии.',['Вена','Бонн','Мюнхен']]]},
+ {n:'Украина',q:[
+  ['Какой писатель, уроженец Полтавской губернии, написал «Вечера на хуторе близ Диканьки»?','Николай Гоголь','Родился в Великих Сорочинцах в 1809 году.',['Иван Котляревский','Михаил Булгаков','Антон Чехов']],
+  ['В каком году Украина провозгласила независимость?','1991','Акт провозглашения независимости принят 24 августа 1991 года.',['1990','1992','1994']],
+  ['Кто автор сборника стихов «Кобзарь»?','Тарас Шевченко','Первое издание вышло в 1840 году.',['Иван Франко','Леся Украинка','Григорий Сковорода']],
+  ['Какой князь в 988 году крестил Киевскую Русь?','Владимир Святославич','Отсюда прозвище Владимир Красно Солнышко.',['Ярослав Мудрый','Святослав Игоревич','Олег Вещий']],
+  ['Как называлась укреплённая столица запорожских казаков за днепровскими порогами?','Запорожская Сечь','Отсюда знаменитое письмо турецкому султану на картине Репина.',['Детинец','Острог','Посад']]]}
+];
+const r3=[
+ {n:"Глупые законы",q:[
+  ["На что Пётр I ввёл особый налог с медным жетоном-квитанцией?", "На бороду", "Жетон надо было носить с собой как доказательство оплаты.", ["На усы", "На окна", "На шапки"]],
+  ["Из-за какого налога англичане закладывали окна кирпичом?", "Налога на окна", "Действовал с 1696 по 1851 год. Отсюда выражение «грабёж средь бела дня».", ["Налога на шторы", "Налога на подоконники", "Налога на сквозняки"]],
+  ["Что обложил налогом римский император Веспасиан, сказав: «Деньги не пахнут»?", "Мочу из общественных уборных", "Её покупали красильщики и прачки.", ["Чеснок", "Духи", "Навоз"]],
+  ["Какая поправка к Конституции США ввела сухой закон?", "18-я", "Через 13 лет её отменила 21-я поправка.", ["13-я", "19-я", "21-я"]],
+  ["Какой танец запретил Павел I?", "Вальс", "Император считал его неприличным.", ["Менуэт", "Мазурку", "Кадриль"]]]},
+ {n:"Советский быт",q:[
+  ["Как называлась сетчатая сумка, которую носили «на всякий случай»?", "Авоська", "От слова «авось»: вдруг что-нибудь выбросят в продажу.", ["Сеточка", "Хозяйка", "Торбочка"]],
+  ["Сколько стоил стакан газировки с сиропом в советском автомате?", "3 копейки", "Без сиропа 1 копейка. Стакан был один на всех.", ["1 копейка", "5 копеек", "10 копеек"]],
+  ["Сколько почти 30 лет стоил проезд в московском метро?", "5 копеек", "Цена держалась с 1961 по 1991 год.", ["3 копейки", "10 копеек", "15 копеек"]],
+  ["Как назывались магазины, где товары продавали за чеки и валюту?", "«Берёзка»", "Обычным гражданам туда было почти не попасть.", ["«Рябинка»", "«Ромашка»", "«Снежинка»"]],
+  ["Кого в СССР называли «несунами»?", "Тех, кто тащил продукцию с работы", "«Всё вокруг колхозное, всё вокруг моё».", ["Почтальонов", "Грузчиков", "Спекулянтов"]]]},
+ {n:"Губка Боб: эксперт",q:[
+  ["В какой мрачный город Губка Боб случайно уехал на автобусе и долго не мог оттуда выбраться?", "Рок-Боттом", "Серия «Рок-Боттом»: возвращаясь из парка «Мир перчаток», он сел не на тот автобус. Местные жители говорят странными звуками.", ["Шелл-Сити", "Нью-Келп-Сити", "Мир перчаток"]],
+  ["Как зовут родителей Губки Боба?", "Гарольд и Маргарет", "Гарольд и Маргарет Квадратные Штаны. Их портрет висит у Губки Боба дома.", ["Герберт и Марта", "Генри и Мэри", "Говард и Мэгги"]],
+  ["Что мистер Крабс хранит в рамке как главную реликвию?", "Свой первый заработанный доллар", "Деньги для Крабса святое: этот доллар он бережёт больше всего на свете.", ["Первый рецепт крабсбургера", "Фото дочери Перл", "Свой капитанский патент"]],
+  ["Как полное имя Планктона?", "Шелдон Джей Планктон", "А жена у него — компьютер по имени Карен.", ["Шерман Джей Планктон", "Стэнли Си Планктон", "Сэмюэл Пи Планктон"]],
+  ["Как называется картина, которую Сквидвард написал в серии «Неизвестный художник» и считал своим шедевром?", "«Bold and Brash»", "По-русски «Дерзко и нагло». Сам же Сквидвард потом признал, что ей место в мусорном ведре.", ["«Sunset in Bikini Bottom»", "«Clarinet Blues»", "«Tentacle Acres»"]]]},
+ {n:'Ельцин: приколы',q:[
+  ['Каким видом спорта увлекался Ельцин, сделав его модным у чиновников 90-х?','Теннис','Ракетки срочно закупили все, кто хотел быть поближе к президенту.',['Гольф','Хоккей','Бадминтон']],
+  ['Какой лозунг был у предвыборной кампании Ельцина в 1996 году?','«Голосуй или проиграешь»','Под него устроили целый концертный тур по стране.',['«Россия, вперёд!»','«Выбирай сердцем»','«Не дай себя обмануть»']],
+  ['В каком городе Ельцин в 1996 году лихо станцевал на сцене предвыборного концерта?','Ростов-на-Дону','Кадры с танцем стали одним из символов той кампании.',['Екатеринбург','Самара','Сочи']],
+  ['В ирландском аэропорту в 1994 году Ельцин так и не вышел из самолёта к ожидавшему его премьеру. Что это за аэропорт?','Шеннон','Премьер Ирландии ждал у трапа с оркестром.',['Хитроу','Орли','Франкфурт']],
+  ['На чьей голове Ельцин однажды сыграл на деревянных ложках?','Аскара Акаева','Президент Киргизии мужественно выдержал концерт.',['Нурсултана Назарбаева','Эдуарда Шеварднадзе','Александра Лукашенко']]]},
+ {n:'Никсон',q:[
+  ["Из-за какого скандала Ричард Никсон в 1974 году ушёл в отставку?", "Уотергейт", "Единственный президент США, который ушёл в отставку: 9 августа 1974 года.", ["Ирангейт", "Моникагейт", "Типот-Доум"]],
+  ["Какую фразу Никсон сказал журналистам в 1973 году, отбиваясь от обвинений?", "«Я не жулик»", "«I am not a crook». Через девять месяцев он ушёл в отставку.", ["«Читайте по губам: никаких новых налогов»", "«Господин Горбачёв, снесите эту стену»", "«Я не имел отношений с этой женщиной»"]],
+  ["После «пинг-понговой дипломатии» Никсон в 1972 году первым из президентов США приехал в эту страну. Куда?", "В Китай", "Встречался с Мао Цзэдуном. Визит назвали «неделей, которая изменила мир».", ["В Северный Вьетнам", "На Кубу", "В КНДР"]],
+  ["Какой певец в 1970 году пришёл в Белый дом и выпросил у Никсона значок агента по борьбе с наркотиками?", "Элвис Пресли", "Фото их рукопожатия до сих пор одно из самых заказываемых в Национальном архиве США.", ["Фрэнк Синатра", "Джонни Кэш", "Боб Дилан"]],
+  ["С чем Никсон, по воспоминаниям, любил есть творог?", "С кетчупом", "Простой обед президента: творог, политый кетчупом.", ["С мёдом", "С вареньем", "С горчицей"]]]}
+];
+const rounds=[r1,r2,r3];let cats=r1,vals=[100,200,300,400,500];const T=120;
+// Блокировка туров: true — тур открывается после прохождения предыдущего, false — все туры открыты.
+const LOCK_ROUNDS=true;
+function setRound(){S.reached=LOCK_ROUNDS?Math.max(S.reached??S.round,S.round):2;cats=rounds[S.round];vals=[1,2,3,4,5].map(x=>x*100*(S.round+1));$('rnd').textContent=S.round===2?'Финал':`Тур ${S.round+1} из 3`;document.querySelectorAll('#rsw button').forEach(b=>{const r=+b.dataset.rd;b.classList.toggle('on',r===S.round);b.classList.toggle('lock',r>S.reached);b.setAttribute('aria-disabled',r>S.reached);b.title=r>S.reached?'Откроется, когда пройдёте предыдущий тур':''});save()}
+function goRound(n){if(n===S.round||n>(S.reached??S.round))return;S.round=n;S.used={};S.sp=specials(rounds[n].length);S.fin=false;delete S.pending;delete S.strike;delete S.strk;if(n===2)startStrike();save();setRound();drawBoard();drawTeams()}
+function startStrike(){S.strike=[];S.strk=0;S.strk0=S.turn}
+const striking=()=>S.round===2&&S.strk!=null&&S.strk<2;
+function strikeTopic(ci){if(!striking())return;if(ci!=null&&(S.strike.includes(ci)||cats.length-S.strike.length<=1))return;snap();if(ci!=null)S.strike.push(ci);S.strk++;S.turn=1-S.turn;if(S.strk>=2){S.turn=S.strk0;S.sp=specials(cats.length,S.strike)}save();drawBoard();drawTeams()}
+const final=['Какой город был столицей древнего Иберийского царства, пока столицу не перенесли в Тбилиси?','Мцхета','Древняя столица Иберии, там же стоит собор Светицховели.',['Кутаиси','Уплисцихе','Вани']];
+const CAT='<svg viewBox="0 0 200 150" aria-hidden="true"><path d="M30 60 Q100 30 170 60 L160 140 Q100 150 40 140Z" fill="#b8874a"/><path d="M30 60 Q100 30 170 60" stroke="#7a5527" stroke-width="6" fill="none"/><path d="M70 52 l8 -28 l16 22 M130 52 l-8 -28 l-16 22" fill="#3a2a22"/><ellipse cx="100" cy="52" rx="36" ry="18" fill="#3a2a22"/><circle cx="86" cy="48" r="5" fill="#f2b33d"/><circle cx="114" cy="48" r="5" fill="#f2b33d"/><path d="M60 100 q40 20 80 0" stroke="#7a5527" stroke-width="4" fill="none"/></svg>';
+let S,cur=null,marks={},actx;
+
+function fresh(){
+  const names=S?S.teams.map(t=>t.n):['Команда 1','Команда 2'];
+  S={teams:names.map(n=>({n,s:0})),used:{},sp:specials(r1.length),turn:0,fin:false,round:0,reached:0};
+}
+function specials(nc,ex=[]){
+  // Кот в мешке и Аукцион — только на трёх самых дорогих вопросах темы, в разных темах.
+  const sh=a=>a.sort(()=>Math.random()-.5),cs=sh([...Array(nc).keys()].filter(i=>!ex.includes(i))),sp={};
+  ['cat','cat','auc'].forEach((t,i)=>{sp[cs[i]+'-'+(2+Math.floor(Math.random()*3))]=t});
+  const rest=[];for(let c=0;c<nc;c++)if(!ex.includes(c))for(let r=0;r<5;r++)if(!sp[c+'-'+r])rest.push(c+'-'+r);
+  sp[sh(rest)[0]]='safe';return sp}
+function save(){try{localStorage.setItem('svoya-3t',JSON.stringify(S))}catch(_){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('svoya-3t'));if(d&&d.teams&&d.used&&d.sp&&d.round!=null){S=d;return}}catch(_){}fresh()}
+
+function beep(f,d){try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}catch(_){}}
+// Звук верного ответа: короткие фанфары. Неверного: грустное «вау-вау».
+function sfx(){try{actx=actx||new AudioContext();actx.resume();return actx}catch(_){return null}}
+function tone(a,f,t,d,type,v,f2){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}
+function meow(){const a=sfx();if(!a)return;const t0=a.currentTime+.02;
+ [[0,.62,1],[.75,.5,1.12]].forEach(([dt,d,k])=>{const t=t0+dt,o=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(430*k,t);o.frequency.linearRampToValueAtTime(820*k,t+d*.35);o.frequency.linearRampToValueAtTime(380*k,t+d);
+  f.type='bandpass';f.Q.value=3;f.frequency.setValueAtTime(900,t);f.frequency.linearRampToValueAtTime(2200,t+d*.35);f.frequency.linearRampToValueAtTime(700,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.06);g.gain.setValueAtTime(.32,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(f);f.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)})}
+function buzzer(){const a=sfx();if(!a)return;const t=a.currentTime+.02;tone(a,196,t,.9,'square',.12);tone(a,147,t,.9,'sawtooth',.08)}
+function winfare(){const a=sfx();if(!a)return;const t=a.currentTime+.02;
+ [[523,0,.18],[659,.18,.18],[784,.36,.18],[1047,.54,.5],[784,1.1,.16],[1047,1.26,.9]].forEach(([f,dt,d])=>{tone(a,f,t+dt,d,'square',.1);tone(a,f/2,t+dt,d,'triangle',.12)})}
+// «Угадай мелодию»: ноты в формате Нота+октава:длительность (в долях u секунд). Ключ — текст ответа.
+const TUNES={
+ '«К Элизе»':{u:.16,v:'piano',n:'E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4:3 C4:1 E4:1 A4:1 B4:3 E4:1 G#4:1 B4:1 C5:3 E4:1 E5:1 D#5:1 E5:1 D#5:1 E5:1 B4:1 D5:1 C5:1 A4:3 C4:1 E4:1 A4:1 B4:3 E4:1 C5:1 B4:1 A4:5'},
+ // Отрывки из файлов: src — путь, from/to — секунды начала и конца.
+ 'Валерий Леонтьев':{src:'sounds/pop/400.mp3'},
+ 'Маргарита Суханкина':{src:'sounds/pop/800.mp3'},
+ '«В пещере горного короля»':{u:.21,v:'pizz',accel:.72,n:'B3:1 C#4:1 D4:1 E4:1 F#4:1 D4:1 F#4:2 E#4:1 C#4:1 E#4:2 E4:1 C4:1 E4:2 B3:1 C#4:1 D4:1 E4:1 F#4:1 D4:1 F#4:1 B4:1 A4:1 F#4:1 D4:1 F#4:1 A4:4'}};
+let melNodes=[];
+function nfreq(x){const m=x.match(/^([A-G])(#|b)?(\d)$/),b={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);return 440*Math.pow(2,(b+12*(+m[3]+1)-69)/12)}
+let melAu=null;
+function stopMel(){melNodes.forEach(o=>{try{o.stop()}catch(_){}});melNodes=[];if(melAu){melAu.pause();melAu=null}}
+function playClip(m){const au=new Audio(m.src);melAu=au;const b=$('melbtn'),note=$('melnote');
+ if(m.from)au.addEventListener('loadedmetadata',()=>{au.currentTime=m.from},{once:true});
+ au.addEventListener('timeupdate',()=>{if(m.to&&au.currentTime>=m.to){au.pause();b&&b.classList.remove('on')}});
+ au.addEventListener('playing',()=>b&&b.classList.add('on'));
+ au.addEventListener('ended',()=>b&&b.classList.remove('on'));
+ au.addEventListener('error',()=>{if(note)note.hidden=false;b&&b.classList.remove('on')});au.play().catch(()=>{})}
+function playMel(m){stopMel();stopMusic();if(m.src){playClip(m);return}const a=sfx();if(!a)return;const notes=m.n.split(' ').map(t=>t.split(':'));let t=a.currentTime+.05;
+ const passes=m.accel?[1,m.accel]:[1];
+ passes.forEach((k,pi)=>{notes.forEach(([nm,d])=>{const f=nfreq(nm)*(pi&&m.accel?2:1),dur=d*m.u*k,o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain();
+  o.type='triangle';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*2;
+  const tail=m.v==='pizz'?Math.min(.22,dur*.9):Math.max(.35,dur*1.6);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+tail);
+  o.connect(g);o2.connect(g);g.connect(a.destination);o.start(t);o2.start(t);o.stop(t+tail+.05);o2.stop(t+tail+.05);melNodes.push(o,o2);t+=dur});t+=.35});
+ const b=$('melbtn');if(b){b.classList.add('on');clearTimeout(playMel.tm);playMel.tm=setTimeout(()=>b.classList.remove('on'),(t-a.currentTime)*1000)}}
+function fanfare(){const a=sfx();if(!a)return;const t=a.currentTime+.02;
+  [[523,0,.12],[659,.12,.12],[784,.24,.12],[1047,.36,.5]].forEach(([f,s,d])=>{tone(a,f,t+s,d,'square',.07);tone(a,f*2,t+s,d,'triangle',.05)});
+  [1568,2093,2637].forEach((f,i)=>tone(a,f,t+.5+i*.07,.25,'sine',.04))}
+function wahwah(){const a=sfx();if(!a)return;const t=a.currentTime+.02;
+  [[392,370,0,.35],[370,349,.38,.35],[349,330,.76,.35],[330,262,1.14,.9]].forEach(([f,f2,s,d])=>{
+    const o=a.createOscillator(),l=a.createOscillator(),lg=a.createGain(),g=a.createGain(),fl=a.createBiquadFilter();
+    o.type='sawtooth';o.frequency.setValueAtTime(f,t+s);o.frequency.exponentialRampToValueAtTime(f2,t+s+d);
+    l.frequency.value=s>1?7:0;lg.gain.value=6;l.connect(lg);lg.connect(o.frequency);
+    fl.type='lowpass';fl.frequency.setValueAtTime(500,t+s);fl.frequency.linearRampToValueAtTime(1400,t+s+.1);fl.frequency.linearRampToValueAtTime(400,t+s+d);
+    o.connect(fl);fl.connect(g);g.connect(a.destination);g.gain.setValueAtTime(0,t+s);g.gain.linearRampToValueAtTime(.12,t+s+.04);g.gain.setValueAtTime(.12,t+s+d*.75);g.gain.exponentialRampToValueAtTime(.0001,t+s+d);
+    o.start(t+s);l.start(t+s);o.stop(t+s+d+.05);l.stop(t+s+d+.05)})}
+const SLOTS=[['time','Время вышло'],['cat','Кот в мешке'],['auc','Аукцион'],['safe','Вопрос без риска'],['win','Итоги игры']];
+const LOGO='logo',LOGO_DEF='logo.png';
+const SND_DEF={};
+// Фразы привязаны к тексту ответа: PHQ звучит при открытии вопроса, PHA — при ответе.
+// Расшифровки всех фраз — в sounds/phrases/фразы.txt. Где пары нет, играет музыка.
+// Ключ — текст ответа; можно уточнить темой: 'Тема|ответ' имеет приоритет.
+// Одна запись на вопрос: её начало звучит при вопросе, её конец — при ответе.
+const PHQ={
+ 'Звонок особой государственной важности':'b1','Ты почему не женился?':'w1',
+ 'здоровее и вкуснее':'g1','дурдом':'t1','обделалась в коридоре':'a1'};
+const PHA={
+ 'Звонок особой государственной важности':'b2','Ты почему не женился?':'w2',
+ 'здоровее и вкуснее':'g2','дурдом':'t2','обделалась в коридоре':'a2'};
+function phrase(map,ans,fb,onend){const p=map[cats[cur.ci].n+'|'+ans]||map[ans];if(!p){fb&&fb();return false}
+  playSrc('sounds/phrases/'+p+'.mp3',fb,onend);return true}
+const SND_DEF_NAME={time:'Колокол особой государственной важности',cat:'Тёща',auc:'Тёща',win:'Жириновский анекдот'};
+const snd={},sndName={};let db=null,cur_a=null;
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('svoya-snd',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function sndLoad(){try{db=await idb();const st=db.transaction('f').objectStore('f');for(const [k] of SLOTS){const g=st.get(k);g.onsuccess=()=>{const v=g.result;if(v&&v.blob){snd[k]=URL.createObjectURL(v.blob);sndName[k]=v.name;drawSlots()}}}}catch(_){}}
+function sndSave(k,file){if(snd[k])URL.revokeObjectURL(snd[k]);snd[k]=URL.createObjectURL(file);sndName[k]=file.name;drawSlots();try{db&&db.transaction('f','readwrite').objectStore('f').put({blob:file,name:file.name},k)}catch(_){}}
+function sndDel(k){if(snd[k])URL.revokeObjectURL(snd[k]);delete snd[k];delete sndName[k];drawSlots();try{db&&db.transaction('f','readwrite').objectStore('f').delete(k)}catch(_){}}
+function playSrc(src,fb,onend){if(!src){fb&&fb();onend&&onend();return}
+  try{if(cur_a)cur_a.pause();cur_a=new Audio(src);if(onend)cur_a.onended=onend;cur_a.play().catch(()=>{fb&&fb();onend&&onend()})}catch(_){fb&&fb();onend&&onend()}}
+function play(k,fb){playSrc(snd[k]||SND_DEF[k],fb)}
+function drawSlots(){const el=document.getElementById('slots');if(!el)return;el.innerHTML=SLOTS.map(([k,n])=>{const name=snd[k]?esc(sndName[k]||'файл'):(SND_DEF[k]?'Из папки игры: '+esc(SND_DEF_NAME[k]):'Стандартный сигнал');return `<div class="slot"><b>${n}</b><small>${name}</small><div class="row"><label>Файл<input type="file" accept="audio/*" data-s="${k}"></label>${snd[k]||SND_DEF[k]?`<button data-t="${k}" aria-label="Прослушать">▶</button>`:''}${snd[k]?`<button data-d="${k}">${SND_DEF[k]?'Вернуть штатный':'Убрать'}</button>`:''}</div></div>`}).join('')}
+const ART={
+'3 копейки':'<svg viewBox="0 0 200 160"><rect x="56" y="14" width="88" height="140" rx="10" fill="#c9302c"/><rect x="66" y="26" width="68" height="34" rx="4" fill="#f3ead7"/><text x="100" y="49" font-size="16" text-anchor="middle" fill="#c9302c" font-family="sans-serif" font-weight="700">ГАЗ-ВОДА</text><rect x="74" y="74" width="52" height="56" rx="4" fill="#3a1a1a"/><path d="M90 92 h20 l-3 34 h-14z" fill="#dfe8ef" opacity=".8"/><path d="M92 104 h16 l-1 22 h-14z" fill="#e8a33a" opacity=".85"/><rect x="130" y="80" width="8" height="18" rx="2" fill="#f3ead7"/></svg>'
+};
+ART['«Bold and Brash»']='<img src="art/bold-and-brash.webp" alt="Картина «Bold and Brash»" onerror="this.closest(\'.art\').remove()">';
+ART['Теннис']='<img class="wide" src="art/tennis.jpg" alt="Ельцин на корте" onerror="this.closest(\'.art\').remove()">';
+ART['Советская попса|Оренбург']='<img src="art/pop/200.jpg" alt="«Ласковый май»" onerror="this.closest(\'.art\').remove()">';
+ART['Советская попса|Валерий Леонтьев']='<img src="art/pop/400.jpg" alt="Валерий Леонтьев" onerror="this.closest(\'.art\').remove()">';
+ART['Советская попса|Михаил Муромов']='<img src="art/pop/600.jpg" alt="Михаил Муромов" onerror="this.closest(\'.art\').remove()">';
+ART['Советская попса|Маргарита Суханкина']='<img src="art/pop/800.jpg" alt="Маргарита Суханкина" onerror="this.closest(\'.art\').remove()">';
+ART['Советская попса|Игорь Николаев']='<img src="art/pop/1000.jpg" alt="Игорь Николаев и Алла Пугачёва" onerror="this.closest(\'.art\').remove()">';
+ART['«К Элизе»']='<img src="art/beethoven.jpg" alt="Людвиг ван Бетховен" onerror="this.closest(\'.art\').remove()">';
+ART['«В пещере горного короля»']='<img src="art/grieg.jpg" alt="Эдвард Григ" onerror="this.closest(\'.art\').remove()">';
+ART['«Пусть Бог будет рядом с твоими планами»']='<img src="art/bratland.jpg" alt="Обложка альбома BRATLAND" onerror="this.closest(\'.art\').remove()">';
+ART['Рок-Боттом']='<img class="wide" src="art/rock-bottom.jpg" alt="Губка Боб и Патрик в Рок-Боттоме" onerror="this.closest(\'.art\').remove()">';
+ART['Гарольд и Маргарет']='<img class="wide" src="art/parents.jpg" alt="Портрет родителей Губки Боба" onerror="this.closest(\'.art\').remove()">';
+ART['Царица Тамара']='<img src="art/tamara.jpg" alt="Портрет царицы Тамары" onerror="this.closest(\'.art\').remove()">';
+ART['«Майонез — это музыкальный инструмент?»']='<img src="art/mayonnaise.jpg" alt="Патрик с банкой майонеза" onerror="this.closest(\'.art\').remove()">';
+ART['В Венскую академию художеств']='<img class="wide" src="art/vienna-academy.jpg" alt="Здание Венской академии художеств" onerror="this.closest(\'.art\').remove()">';
+ART['Пивной путч']='<img class="wide" src="art/buergerbraeukeller.jpg" alt="Пивная «Бюргербройкеллер» в Мюнхене" onerror="this.closest(\'.art\').remove()">';
+ART['Time']='<img src="art/time-1936.jpg" alt="Обложка Time, 1936 год" onerror="this.closest(\'.art\').remove()">';
+ART['Stern']='<img src="art/stern-1983.jpg" alt="Обложка Stern с «дневниками Гитлера»" onerror="this.closest(\'.art\').remove()">';
+ART['Иоганн Себастьян Бах']='<img src="art/bach.jpg" alt="Пластинка «Страсти по Матфею», Мелодия" onerror="this.closest(\'.art\').remove()">';
+ART['Porsche']='<img src="art/porsche-macan.jpg" alt="Porsche Macan" onerror="this.closest(\'.art\').remove()">';
+// QART — картинка прямо в вопросе (до ответа). Ключ — текст правильного ответа.
+const QART={'Porsche':'<img src="art/porsche-macan-hidden.jpg" alt="Размытое фото машины" onerror="this.closest(\'.art\').remove()">','Тулуз-Лотрек, «Труппа мадемуазель Эглантин»':'<img class="wide" src="art/troupe-poisson-hidden.jpg" alt="Кадр из серии с рыбами-танцовщицами, название скрыто" onerror="this.closest(\'.art\').remove()">','Иоганн Себастьян Бах':'<img src="art/bach-hidden.jpg" alt="Обложка пластинки, имя автора скрыто" onerror="this.closest(\'.art\').remove()">'};
+ART['Тулуз-Лотрек, «Труппа мадемуазель Эглантин»']='<div class="two"><img src="art/troupe-eglantine.jpg" alt="Тулуз-Лотрек, «Труппа мадемуазель Эглантин»"><img src="art/troupe-poisson.jpg" alt="«Troupe de Poisson» из мультфильма"></div>';
+// Картинки из архива «Картинки к вопросам»: ключ 'Тема|ответ'.
+ART['Heimat: Германия|1989']='<img class="wide" src="art/pack/t2-8-1.jpg" alt="1989" onerror="this.closest(\'.art\').remove()">';
+ART['Heimat: Германия|Конрад Аденауэр']='<img src="art/pack/t2-8-2.jpg" alt="Конрад Аденауэр" onerror="this.closest(\'.art\').remove()">';
+ART['Heimat: Германия|Мартин Лютер']='<img src="art/pack/t2-8-3.jpg" alt="Мартин Лютер" onerror="this.closest(\'.art\').remove()">';
+ART['Heimat: Германия|Отто фон Бисмарк']='<img src="art/pack/t2-8-4.jpg" alt="Отто фон Бисмарк" onerror="this.closest(\'.art\').remove()">';
+ART['Heimat: Германия|Тридцатилетнюю войну']='<img src="art/pack/t2-8-5.jpg" alt="Тридцатилетнюю войну" onerror="this.closest(\'.art\').remove()">';
+ART['Грузия|Дидгорская битва']='<img class="wide" src="art/pack/t1-0-2.jpg" alt="Дидгорская битва" onerror="this.closest(\'.art\').remove()">';
+ART['Грузия|«Витязь в тигровой шкуре»']='<img src="art/pack/t1-0-3.jpg" alt="«Витязь в тигровой шкуре»" onerror="this.closest(\'.art\').remove()">';
+ART['Грузия|Вахтанг Горгасали']='<img class="wide" src="art/pack/t1-0-4.jpg" alt="Вахтанг Горгасали" onerror="this.closest(\'.art\').remove()">';
+ART['Грузия|1991']='<img src="art/pack/t1-0-5.jpg" alt="1991" onerror="this.closest(\'.art\').remove()">';
+ART['Губка Боб|Мяукает']='<img class="wide" src="art/pack/t1-5-1.jpg" alt="Мяукает" onerror="this.closest(\'.art\').remove()">';
+ART['Губка Боб|За то, что дольше всех ничего не делал']='<img class="wide" src="art/pack/t1-5-4.jpg" alt="За то, что дольше всех ничего не делал" onerror="this.closest(\'.art\').remove()">';
+ART['КНДР|Пхеньян']='<img class="wide" src="art/pack/t1-1-1.jpg" alt="Пхеньян" onerror="this.closest(\'.art\').remove()">';
+ART['КНДР|Ким Ир Сен']='<img src="art/pack/t1-1-2.jpg" alt="Ким Ир Сен" onerror="this.closest(\'.art\').remove()">';
+ART['КНДР|1950']='<img class="wide" src="art/pack/t1-1-3.jpg" alt="1950" onerror="this.closest(\'.art\').remove()">';
+ART['КНДР|38-я параллель']='<img src="art/pack/t1-1-4.jpg" alt="38-я параллель" onerror="this.closest(\'.art\').remove()">';
+ART['КНДР|Чучхе']='<img class="wide" src="art/pack/t1-1-5.jpg" alt="Чучхе" onerror="this.closest(\'.art\').remove()">';
+ART['Музыка|Андрей Косолапов']='<img class="wide" src="art/pack/t1-4-3.jpg" alt="Андрей Косолапов" onerror="this.closest(\'.art\').remove()">';
+ART['Музыка|Тигр']='<img src="art/pack/t1-4-4.jpg" alt="Тигр" onerror="this.closest(\'.art\').remove()">';
+ART['Ельцин и 90-е|1991']='<img class="wide" src="art/pack/t2-10-1.jpg" alt="1991" onerror="this.closest(\'.art\').remove()">';
+ART['Ельцин и 90-е|С танка']='<img src="art/pack/t2-10-2.jpg" alt="С танка" onerror="this.closest(\'.art\').remove()">';
+ART['Ельцин и 90-е|1998']='<img class="wide" src="art/pack/t2-10-3.jpg" alt="1998" onerror="this.closest(\'.art\').remove()">';
+ART['Ельцин и 90-е|В Беловежской пуще']='<img class="wide" src="art/pack/t2-10-4.jpg" alt="В Беловежской пуще" onerror="this.closest(\'.art\').remove()">';
+ART['Ельцин и 90-е|Берлин']='<img class="wide" src="art/pack/t2-10-5.jpg" alt="Берлин" onerror="this.closest(\'.art\').remove()">';
+ART['Нелепые истории|Калигула']='<img src="art/pack/t2-6-1.jpg" alt="Калигула" onerror="this.closest(\'.art\').remove()">';
+ART['Нелепые истории|Эму']='<img class="wide" src="art/pack/t2-6-2.jpg" alt="Эму" onerror="this.closest(\'.art\').remove()">';
+ART['Нелепые истории|Англо-занзибарская']='<img class="wide" src="art/pack/t2-6-3.jpg" alt="Англо-занзибарская" onerror="this.closest(\'.art\').remove()">';
+ART['Нелепые истории|Танцевальная']='<img class="wide" src="art/pack/t2-6-4.jpg" alt="Танцевальная" onerror="this.closest(\'.art\').remove()">';
+ART['Нелепые истории|Ухо']='<img class="wide" src="art/pack/t2-6-5.jpg" alt="Ухо" onerror="this.closest(\'.art\').remove()">';
+ART['Продолжите фразу Жириновского|Звонок особой государственной важности']='<img src="art/pack/t1-2-1.jpg" alt="Звонок особой государственной важности" onerror="this.closest(\'.art\').remove()">';
+ART['Продолжите фразу Жириновского|Ты почему не женился?']='<img class="wide" src="art/pack/t1-2-2.jpg" alt="Ты почему не женился?" onerror="this.closest(\'.art\').remove()">';
+ART['Продолжите фразу Жириновского|здоровее и вкуснее']='<img class="wide" src="art/pack/t1-2-3.jpg" alt="здоровее и вкуснее" onerror="this.closest(\'.art\').remove()">';
+ART['Продолжите фразу Жириновского|дурдом']='<img class="wide" src="art/pack/t1-2-4.jpg" alt="дурдом" onerror="this.closest(\'.art\').remove()">';
+ART['Продолжите фразу Жириновского|обделалась в коридоре']='<img class="wide" src="art/pack/t1-2-5.jpg" alt="обделалась в коридоре" onerror="this.closest(\'.art\').remove()">';
+ART['СССР|1922']='<img src="art/pack/t2-7-1.jpg" alt="1922" onerror="this.closest(\'.art\').remove()">';
+ART['СССР|1957']='<img class="wide" src="art/pack/t2-7-2.jpg" alt="1957" onerror="this.closest(\'.art\').remove()">';
+ART['СССР|Перестройка']='<img class="wide" src="art/pack/t2-7-3.jpg" alt="Перестройка" onerror="this.closest(\'.art\').remove()">';
+ART['СССР|Михаил Горбачёв']='<img src="art/pack/t2-7-4.jpg" alt="Михаил Горбачёв" onerror="this.closest(\'.art\').remove()">';
+ART['СССР|Иосиф Сталин']='<img src="art/pack/t2-7-5.jpg" alt="Иосиф Сталин" onerror="this.closest(\'.art\').remove()">';
+ART['Украина|Николай Гоголь']='<img src="art/pack/t2-11-1.jpg" alt="Николай Гоголь" onerror="this.closest(\'.art\').remove()">';
+ART['Украина|1991']='<img class="wide" src="art/pack/t2-11-2.jpg" alt="1991" onerror="this.closest(\'.art\').remove()">';
+ART['Украина|Тарас Шевченко']='<img src="art/pack/t2-11-3.jpg" alt="Тарас Шевченко" onerror="this.closest(\'.art\').remove()">';
+ART['Украина|Владимир Святославич']='<img src="art/pack/t2-11-4.jpg" alt="Владимир Святославич" onerror="this.closest(\'.art\').remove()">';
+ART['Украина|Запорожская Сечь']='<img class="wide" src="art/pack/t2-11-5.jpg" alt="Запорожская Сечь" onerror="this.closest(\'.art\').remove()">';
+ART['Глупые законы|На бороду']='<img src="art/pack/t3-13-1.jpg" alt="На бороду" onerror="this.closest(\'.art\').remove()">';
+ART['Глупые законы|Налога на окна']='<img class="wide" src="art/pack/t3-13-2.jpg" alt="Налога на окна" onerror="this.closest(\'.art\').remove()">';
+ART['Глупые законы|Мочу из общественных уборных']='<img src="art/pack/t3-13-3.jpg" alt="Мочу из общественных уборных" onerror="this.closest(\'.art\').remove()">';
+ART['Глупые законы|18-я']='<img src="art/pack/t3-13-4.jpg" alt="18-я" onerror="this.closest(\'.art\').remove()">';
+ART['Глупые законы|Вальс']='<img class="wide" src="art/pack/t3-13-5.jpg" alt="Вальс" onerror="this.closest(\'.art\').remove()">';
+ART['Ельцин: приколы|«Голосуй или проиграешь»']='<img src="art/pack/t3-17-2.jpg" alt="«Голосуй или проиграешь»" onerror="this.closest(\'.art\').remove()">';
+ART['Ельцин: приколы|Ростов-на-Дону']='<img class="wide" src="art/pack/t3-17-3.jpg" alt="Ростов-на-Дону" onerror="this.closest(\'.art\').remove()">';
+ART['Ельцин: приколы|Шеннон']='<img src="art/pack/t3-17-4.jpg" alt="Шеннон" onerror="this.closest(\'.art\').remove()">';
+ART['Ельцин: приколы|Аскара Акаева']='<img class="wide" src="art/pack/t3-17-5.jpg" alt="Аскара Акаева" onerror="this.closest(\'.art\').remove()">';
+ART['Советский быт|Авоська']='<img class="wide" src="art/pack/t3-15-1.jpg" alt="Авоська" onerror="this.closest(\'.art\').remove()">';
+ART['Советский быт|5 копеек']='<img class="wide" src="art/pack/t3-15-3.jpg" alt="5 копеек" onerror="this.closest(\'.art\').remove()">';
+ART['Советский быт|«Берёзка»']='<img class="wide" src="art/pack/t3-15-4.jpg" alt="«Берёзка»" onerror="this.closest(\'.art\').remove()">';
+ART['Советский быт|Тех, кто тащил продукцию с работы']='<img src="art/pack/t3-15-5.jpg" alt="Тех, кто тащил продукцию с работы" onerror="this.closest(\'.art\').remove()">';
+ART['Гитлер|В Австрии']='<img class="wide" src="art/pack/t1-3-1.jpg" alt="Дом в Браунау-ам-Инн" onerror="this.closest(\'.art\').remove()">';
+ART['Никсон|Уотергейт']='<img class="wide" src="art/pack/t2-12-1.jpg" alt="Отъезд из Белого дома" onerror="this.closest(\'.art\').remove()">';
+ART['Никсон|«Я не жулик»']='<img class="wide" src="art/pack/t2-12-2.jpg" alt="Я не жулик" onerror="this.closest(\'.art\').remove()">';
+ART['Никсон|В Китай']='<img src="art/pack/t2-12-3.jpg" alt="Никсон и Мао" onerror="this.closest(\'.art\').remove()">';
+ART['Никсон|Элвис Пресли']='<img class="wide" src="art/pack/t2-12-4.jpg" alt="Никсон и Элвис" onerror="this.closest(\'.art\').remove()">';
+ART['Никсон|С кетчупом']='<img class="wide" src="art/pack/t2-12-5.jpg" alt="Творог с кетчупом" onerror="this.closest(\'.art\').remove()">';
+ART['Губка Боб: эксперт|Свой первый заработанный доллар']='<img class="wide" src="art/pack/t3-16-3.jpg" alt="Первый доллар" onerror="this.closest(\'.art\').remove()">';
+ART['Губка Боб: эксперт|Шелдон Джей Планктон']='<img class="wide" src="art/pack/t3-16-4.jpg" alt="Водительские права Планктона" onerror="this.closest(\'.art\').remove()">';
+ART['124']='<img class="wide" src="art/driver-license.webp" alt="Водительские права Бикини Боттом" onerror="this.closest(\'.art\').remove()">';
+function picGet(k){return new Promise(res=>{try{if(!db)return res(null);const g=db.transaction('f').objectStore('f').get(k);g.onsuccess=()=>res(g.result||null);g.onerror=()=>res(null)}catch(_){res(null)}})}
+let musOn=true,mus=null;
+try{musOn=localStorage.getItem('svoya-mus')!=='0'}catch(_){}
+function note(m,t,d,type,vol){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);o.connect(g);g.connect(mus.out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.02)}
+function hat(t,v){const b=actx.createBuffer(1,actx.sampleRate*.05,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();f.type='highpass';f.frequency.value=7000;s.buffer=b;s.connect(f);f.connect(g);g.connect(mus.out);g.gain.value=v;s.start(t)}
+const MEL=[69,72,76,72, 74,72,71,67, 69,72,76,79, 77,76,74,71, 72,76,79,76, 77,74,71,74, 72,71,69,71, 72,74,76,80];
+const BAS=[45,45,43,43,41,41,40,40];
+function startMusic(){
+  stopMusic();if(!musOn)return;
+  try{actx=actx||new AudioContext();actx.resume()}catch(_){return}
+  const out=actx.createGain();out.gain.value=.5;out.connect(actx.destination);
+  const st=60/116/2;let n=0,t=actx.currentTime+.08;
+  mus={out,id:setInterval(()=>{while(t<actx.currentTime+.2){
+    note(MEL[n%32],t,st*.9,'triangle',.11);
+    if(n%4===0)note(BAS[(n>>2)%8],t,st*3.6,'sine',.22);
+    hat(t,n%2?.05:.1);
+    if(n%8===4)note(81,t,.05,'square',.025);
+    n++;t+=st}},40)};
+}
+function stopMusic(){if(!mus)return;clearInterval(mus.id);const o=mus.out;try{o.gain.setTargetAtTime(0,actx.currentTime,.08);setTimeout(()=>o.disconnect(),500)}catch(_){}mus=null}
+function musLater(){if($('qa').querySelector('.timer.run'))startMusic()}
+let tmr,tick;
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function stopTimer(){clearTimeout(tmr);clearInterval(tick);stopMusic()}
+function startTimer(){stopTimer();const t=$('qa').querySelector('.timer');if(!t)return;t.style.setProperty('--t',T+'s');t.classList.add('run');
+  const c=$('clock'),end=Date.now()+T*1000;c.textContent=fmt(T);c.classList.remove('low');
+  tick=setInterval(()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));c.textContent=fmt(s);if(s<=10)c.classList.add('low');if(s<=5&&s>0)beep(440,.08)},1000);
+  tmr=setTimeout(()=>{clearInterval(tick);stopMusic();c.textContent='Время!';play('time',buzzer)},T*1000)}
+
+function drawBoard(){
+  const X=S.round===2?(S.strike||[]):[],pick=striking();
+  $('board').innerHTML=cats.map((c,ci)=>{const x=X.includes(ci);return (pick&&!x?`<button class="cat pick" data-strike="${ci}" aria-label="Вычеркнуть тему ${esc(c.n)}">${esc(c.n)}</button>`:`<div class="cat ${x?'struck':''}">${esc(c.n)}</div>`)+vals.map((v,r)=>`<button class="cell ${x?'x':''}" data-c="${ci}" data-r="${r}" ${S.used[ci+'-'+r]||x||pick?`disabled aria-label="${x?'Тема вычеркнута':S.used[ci+'-'+r]?'Сыграно':esc(c.n)+', '+v}"`:`aria-label="${esc(c.n)}, ${v}"`}>${v}</button>`).join('')}).join('');
+}
+const SIL='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8 L92 24 L50 40 L8 24Z" fill="#8a93d6"/><path d="M84 27 v18" stroke="#8a93d6" stroke-width="3"/><circle cx="84" cy="47" r="4" fill="#8a93d6"/><ellipse cx="50" cy="46" rx="20" ry="22" fill="#8a93d6"/><path d="M10 100 Q14 70 50 68 Q86 70 90 100Z" fill="#8a93d6"/></svg>';
+function drawTeams(){
+  const top=Math.max(...S.teams.map(p=>p.s));
+  $('players').innerHTML=S.teams.map((p,i)=>`<div class="pl ${p.s===top&&top>0?'lead':''} ${!S.fin&&i===S.turn?'turn':''}"><div class="av"><div><img src="art/avatar-${i+1}.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></div></div><div class="pod"><div class="plate"><input data-i="${i}" value="${esc(p.n)}" aria-label="Название команды"></div><div class="score ${p.s<0?'neg':''}">${p.s}</div></div></div>`).join('');
+  drawTurn();
+}
+function drawTurn(){$('turn').innerHTML=S.fin?'':striking()?`${esc(S.teams[S.turn].n)}, вычеркните <span>одну тему</span>: нажмите на её название <button class="ghost" id="nostrike">Не вычёркивать</button>`:`${esc(S.teams[S.turn].n)}, вы выбираете <span>вопрос</span>`}
+function show(on){$('ov').classList.toggle('on',on);if(!on){stopMel();stopTimer();cur=null;$('clock').textContent='';if(cur_a)cur_a.pause()}}
+
+function openCell(ci,r){
+  const key=ci+'-'+r,type=S.sp[key]||'norm';cur={ci,r,key,type,val:vals[r],team:null};marks={};
+  $('qc').textContent=cats[ci].n;$('qv').textContent=vals[r];
+  if(type==='cat'){
+    const other=1-S.turn;cur.team=other;play('cat',meow);
+    $('qt').textContent='';
+    $('qa').innerHTML=`<div class="special"><img class="catimg" src="cat.webp" alt="Кот в мешке" width="260" height="300"><h2>Кот в мешке!</h2><p>Вопрос обязательно отвечает команда «${esc(S.teams[other].n)}». Цена: ${vals[r]}.</p><button class="big" id="go">Открыть вопрос</button></div>`;
+  }else if(type==='auc'){
+    $('qt').textContent='';
+    const mx=t=>Math.max(vals[r],S.teams[t].s);cur.team=S.turn;
+    $('qa').innerHTML=`<div class="special"><h2>Аукцион!</h2><p>Команды торгуются вслух. Кто предложит больше, тот и отвечает. Ставка от ${vals[r]} до всего счёта.</p>
+    <div class="auc"><span class="lbl">Отвечает</span><div class="tabs">${S.teams.map((t,i)=>`<button class="tab ${i===S.turn?'sel':''}" data-tm="${i}">${esc(t.n)}</button>`).join('')}</div>
+    <label class="lbl" for="bid">Ставка</label><div class="stake"><input id="bid" type="number" inputmode="numeric" min="${vals[r]}" step="100" value="${vals[r]}"><button class="tab" id="allin">Ва-банк</button></div>
+    <button class="big" id="go">Открыть вопрос</button></div></div>`;
+    cur.mx=mx;
+  }else if(type==='safe'){
+    play('safe',()=>beep(760,.3));cur.team=S.turn;cur.val=vals[r]*2;$('qt').textContent='';$('qv').textContent=cur.val;
+    $('qa').innerHTML=`<div class="special"><h2>Вопрос без риска</h2><p>Команда «${esc(S.teams[S.turn].n)}» получает ${cur.val} за верный ответ и ничего не теряет за ошибку.</p><button class="big" id="go">Открыть вопрос</button></div>`;
+  }else{showQ();return}
+  show(true);
+}
+function showQ(){
+  if(cur_a)cur_a.pause();
+  const q=cats[cur.ci].q[cur.r];
+  cur.opts=[q[1],...q[3]].map(t=>({t,k:t===q[1]})).sort(()=>Math.random()-.5);
+  $('qt').textContent=q[0];$('qt').classList.toggle('long',q[0].length>140);$('qv').textContent=cur.val;
+  const who=cur.team==null?'':`<p style="margin:-8px 0 14px;opacity:.85">Отвечает: <b>${esc(S.teams[cur.team].n)}</b>, на кону ${cur.val}</p>`;
+  const mel=TUNES[q[1]];
+  $('qa').innerHTML=who+(QART[q[1]]?`<div class="art">${QART[q[1]]}</div>`:'')+(mel?`<div class="row" style="justify-content:center;margin:0 0 18px"><button class="big mel" id="melbtn"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Послушать ещё раз</button></div><p id="melnote" hidden style="margin:-8px 0 16px;color:#ffb3bc">Файл с отрывком не найден (${esc(mel.src||'')}). Ведущий, напойте сами!</p>`:'')+`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>`<button class="opt" data-o="${i}"><i>${'АБВГ'[i]}</i>${esc(o.t)}</button>`).join('')}</div><div id="after"><div class="row"><button class="big close" id="skip">Закрыть</button></div></div>`;
+  show(true);startTimer();
+  if(mel){playMel(mel);return}
+  if(!phrase(PHQ,q[1],null,musLater))startMusic();
+}
+function pickOpt(n){stopMel();
+  stopTimer();$('qa').querySelector('.timer')?.classList.remove('run');
+  $('qa').querySelector(':scope>.art')?.remove();
+  const q=cats[cur.ci].q[cur.r],ok=cur.opts[n].k;if(!phrase(PHA,q[1]))(ok?fanfare:wahwah)();
+  $('qa').querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;b.classList.add(cur.opts[i].k?'ok':i===n?'no':'dim')});
+  const team=cur.team!=null?cur.team:S.turn;cur.ansTeam=team;
+  marks={};marks[team]=ok?1:(cur.type==='safe'?0:-1);
+  const d=marks[team]*cur.val;
+  const panel=`<p class="verdict">${esc(S.teams[team].n)}: <b>${d>0?'+':''}${d}</b></p>`;
+  $('after').innerHTML=`<div class="ans"><strong>${ok?'Верно!':'Неверно.'} Ответ: ${esc(q[1])}</strong><span>${esc(q[2])}</span></div>${(ART[cats[cur.ci].n+"|"+q[1]]||ART[q[1]])?`<div class="art">${ART[cats[cur.ci].n+"|"+q[1]]||ART[q[1]]}</div>`:""}${panel}<div class="row"><button class="big close" id="unpick">Отменить выбор</button><button class="big" id="done">Готово</button></div>`;
+}
+const hist=[];function snap(){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();$('undo').disabled=false}
+function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());save();setRound();drawBoard();drawTeams();show(false);$('undo').disabled=!hist.length}
+function unpick(){if(cur_a)cur_a.pause();marks={};
+  $('qa').querySelectorAll('.opt').forEach(b=>{b.disabled=false;b.classList.remove('ok','no','dim')});
+  $('after').innerHTML='<div class="row"><button class="big close" id="skip">Закрыть</button></div>'}
+function done(){
+  snap();
+  let winner=null;
+  for(const i in marks){S.teams[i].s+=marks[i]*cur.val;if(marks[i]>0)winner=+i}
+  if(winner!=null)S.turn=winner;else if(cur&&cur.ansTeam!=null)S.turn=1-cur.ansTeam;
+  S.used[cur.key]=1;show(false);
+  save();drawBoard();drawTeams();
+  if(Object.keys(S.used).length===(cats.length-(S.round===2?(S.strike||[]).length:0))*5)endRound();
+}
+
+function endRound(){
+  if(S.round>=2){finalStakes();return}
+  cur={type:'fin'};const n=S.round+2,lo=S.teams[0].s<=S.teams[1].s?0:1;
+  $('qc').textContent=`Тур ${S.round+1} завершён`;$('qv').textContent='';
+  $('qt').textContent=`Впереди ${n===3?'финал':'тур '+n}: цены от ${n*100} до ${n*500}`;
+  $('qa').innerHTML=`<p>${S.teams.map(t=>`${esc(t.n)}: <b>${t.s}</b>`).join(' &nbsp;·&nbsp; ')}</p><p>${n===3?'Финал':'Новый тур'} начинает команда, которая отстаёт: «${esc(S.teams[lo].n)}». На табло снова спрятаны коты в мешке, аукцион и вопрос без риска.${n===3?' Перед финалом каждая команда может вычеркнуть одну тему: первой вычёркивает отстающая.':''}</p><div class="row"><button class="big" id="nextr">${n===3?'Начать финал':'Начать тур '+n}</button></div>`;
+  S.pending=lo;save();show(true);beep(523,.2);setTimeout(()=>beep(784,.3),200);
+}
+function nextRound(){S.round++;S.used={};S.sp=specials(rounds[S.round].length);S.turn=S.pending??S.turn;delete S.pending;if(S.round===2)startStrike();save();setRound();drawBoard();drawTeams();show(false)}
+function finalStakes(){
+  S.fin=true;save();drawTeams();cur={type:'fin'};
+  $('qc').textContent='Суперфинал';$('qv').textContent='';$('qt').textContent='Суперфинал';
+  $('qa').innerHTML=`<p>Тема: <b>Древняя Грузия</b>. Команды тайно делают ставки. Команда с отрицательным счётом может поставить до 100.</p>
+  <div class="fin">${S.teams.map((t,i)=>`<label>${esc(t.n)} <span>(счёт ${t.s})</span><input class="fs" data-i="${i}" type="number" inputmode="numeric" min="0" step="100" max="${Math.max(100,t.s)}" value="0"></label>`).join('')}</div>
+  <button class="big" id="fq">Ставки сделаны</button>`;
+  show(true);
+}
+function finalQ(){
+  cur.st=[...$('qa').querySelectorAll('.fs')].map((x,i)=>Math.min(Math.max(0,+x.value||0),Math.max(100,S.teams[i].s)));
+  cur.opts=[final[1],...final[3]].map(t=>({t,k:t===final[1]})).sort(()=>Math.random()-.5);
+  $('qt').textContent=final[0];
+  $('qa').innerHTML=`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>`<div class="opt"><i>${'АБВГ'[i]}</i>${esc(o.t)}</div>`).join('')}</div>
+  <p>Каждая команда пишет ответ на бумажке. Когда выйдут 2 минуты, отметьте, кто угадал.</p>
+  <div class="who">${S.teams.map((t,i)=>`<div><em>${esc(t.n)}: ставка ${cur.st[i]}</em><button class="pm p" data-f="${i}" data-k="1">Верно</button><button class="pm m" data-f="${i}" data-k="-1">Неверно</button></div>`).join('')}</div>
+  <div class="row"><button class="big" id="fdone">Подвести итоги</button></div>`;
+  marks={};startTimer();
+}
+function finalDone(){
+  snap();
+  stopTimer();$('clock').textContent='';
+  S.teams.forEach((t,i)=>{t.s+=(marks[i]||0)*cur.st[i]});save();drawTeams();
+  const top=Math.max(...S.teams.map(p=>p.s)),w=S.teams.filter(p=>p.s===top).map(p=>p.n);
+  play('win',winfare);
+  $('qc').textContent='Итоги';$('qv').textContent=top;
+  $('qt').textContent=w.length>1?'Ничья! Обе команды молодцы':`Великая победа: ${w[0]}!`;
+  $('qa').innerHTML=`<div class="ans"><strong>Ответ суперфинала: ${esc(final[1])}</strong><span>${esc(final[2])}</span></div><div class="art"><img class="wide" src="art/pack/final.jpg" alt="Мцхета" onerror="this.closest('.art').remove()"></div>
+  <p>${S.teams.map(t=>`${esc(t.n)}: <b>${t.s}</b>`).join(' &nbsp;·&nbsp; ')}</p>
+  <div class="row"><button class="big" id="again">Сыграть ещё раз</button><button class="big close" id="skip">Закрыть</button></div>`;
+}
+function reset(){fresh();save();setRound();drawBoard();drawTeams();show(false);showSplash()}
+
+$('board').addEventListener('click',e=>{const t=e.target.closest('[data-strike]');if(t){strikeTopic(+t.dataset.strike);return}const b=e.target.closest('.cell');if(b&&!b.disabled&&!striking())openCell(+b.dataset.c,+b.dataset.r)});
+$('turn').addEventListener('click',e=>{if(e.target.closest('#nostrike'))strikeTopic(null)});
+$('qa').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='go'){
+    if(cur.type==='auc'){const v=+$('bid').value||cur.val;cur.val=Math.min(Math.max(vals[cur.r],v),cur.mx(cur.team))}
+    showQ();
+  }
+  else if(b.dataset.tm!==undefined){cur.team=+b.dataset.tm;$('qa').querySelectorAll('.tabs .tab').forEach(x=>x.classList.toggle('sel',x===b))}
+  else if(b.id==='allin'){$('bid').value=cur.mx(cur.team)}
+  else if(b.dataset.o!==undefined)pickOpt(+b.dataset.o);
+  else if(b.id==='done')done();
+  else if(b.id==='unpick')unpick();
+  else if(b.id==='skip')show(false);
+  else if(b.id==='again')reset();
+  else if(b.id==='fq')finalQ();
+  else if(b.id==='nextr')nextRound();
+  else if(b.id==='fdone')finalDone();
+  else if(b.dataset.p!==undefined||b.dataset.f!==undefined){
+    const i=b.dataset.p??b.dataset.f,k=+b.dataset.k;if(marks[i]===k)delete marks[i];else marks[i]=k;
+    b.parentElement.querySelectorAll('.pm').forEach(x=>x.classList.toggle('sel',marks[i]===+x.dataset.k));
+  }
+});
+$('players').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){S.teams[i].n=e.target.value||'Команда';save();drawTurn();}});
+$('reset').addEventListener('click',reset);
+$('undo').addEventListener('click',undo);
+function musLabel(){const b=$('mus');b.textContent=musOn?'Музыка: вкл':'Музыка: выкл';b.setAttribute('aria-pressed',musOn)}
+$('mus').addEventListener('click',()=>{musOn=!musOn;try{localStorage.setItem('svoya-mus',musOn?'1':'0')}catch(_){}musLabel();if(!musOn)stopMusic();else if($('qa').querySelector('.timer.run'))startMusic()});
+musLabel();
+$('sclose').addEventListener('click',()=>{$('sov').classList.remove('on');if(cur_a)cur_a.pause()});
+$('slots').addEventListener('change',e=>{const k=e.target.dataset.s,f=e.target.files&&e.target.files[0];if(k&&f)sndSave(k,f)});
+$('slots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t)play(b.dataset.t);if(b.dataset.d)sndDel(b.dataset.d)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sov').classList.contains('on')){$('sov').classList.remove('on');if(cur_a)cur_a.pause()}});
+sndLoad();
+let lastTap={r:-1,t:0};
+$('rsw').addEventListener('click',e=>{const b=e.target.closest('[data-rd]');if(!b)return;const r=+b.dataset.rd,now=Date.now();if(r>(S.reached??S.round)){if(lastTap.r===r&&now-lastTap.t<450){S.reached=r;lastTap={r:-1,t:0};goRound(r)}else lastTap={r,t:now};return}goRound(r)});
+let logoCustom=false;
+function setLogo(u){$('logo').src=u;$('logo').classList.add('on');const sp=$('spin');if(sp)sp.innerHTML=`<img src="${u}" alt="Своя игра">`}
+async function logoLoad(){for(let i=0;i<20&&!db;i++)await new Promise(r=>setTimeout(r,50));const v=await picGet(LOGO);if(v&&v.blob){logoCustom=true;setLogo(URL.createObjectURL(v.blob))}drawLogoSlot()}
+function drawLogoSlot(){const el=$('lslot');if(!el)return;el.innerHTML=`<b>Логотип в шапке</b><small>${logoCustom?'Свой логотип':'Из папки игры: logo.png'}</small><div class="row"><label>Файл<input type="file" accept="image/*" id="lfile"></label>${logoCustom?'<button id="ldel">Вернуть штатный</button>':''}</div>`}
+$('sov').addEventListener('change',e=>{if(e.target.id==='lfile'&&e.target.files[0]){const f=e.target.files[0];try{db&&db.transaction('f','readwrite').objectStore('f').put({blob:f,name:f.name},LOGO)}catch(_){}logoCustom=true;setLogo(URL.createObjectURL(f));drawLogoSlot()}});
+$('sov').addEventListener('click',e=>{if(e.target.id==='ldel'){try{db&&db.transaction('f','readwrite').objectStore('f').delete(LOGO)}catch(_){}logoCustom=false;setLogo(LOGO_DEF);drawLogoSlot()}});
+logoLoad();
+$('start').addEventListener('click',()=>{$('splash').classList.add('off');setTimeout(()=>{if($('splash').classList.contains('off'))$('splash').hidden=true},600)});
+let coinA=0,flipping=false;
+function drawCoin(){const ed=[...Array(13)].map((_,i)=>`<div class="ed" style="transform:translateZ(${i-6}px)"></div>`).join('');
+ $('coin').innerHTML=ed+['Орёл','Решка'].map((w,i)=>`<div class="face f${i+1}"><img src="art/avatar-${i+1}.jpg" alt=""><b>${w.toUpperCase()}</b></div>`).join('');
+ $('tlab').innerHTML=`Орёл — <b>${esc(S.teams[0].n.trim())}</b> · Решка — <b>${esc(S.teams[1].n.trim())}</b>`}
+function ting(){const a=sfx();if(!a)return;const t=a.currentTime+.01;tone(a,2400,t,.5,'triangle',.12);tone(a,3600,t+.02,.35,'sine',.06)}
+function flipCoin(){if(flipping)return;flipping=true;$('flip').disabled=true;$('tres').textContent='';const r=Math.random()<.5?0:1;
+ const from=coinA,to=from-(from%360)+360*5+(r?180:0);coinA=to;
+ const an=$('coin').animate([{transform:`translateY(0) rotateX(${from}deg)`},{transform:`translateY(-38vh) rotateX(${(from+to)/2}deg) scale(1.15)`,offset:.48,easing:'ease-in'},{transform:`translateY(0) rotateX(${to}deg)`,offset:.9},{transform:`translateY(-14px) rotateX(${to}deg)`,offset:.95},{transform:`translateY(0) rotateX(${to}deg)`}],{duration:2000,easing:'ease-out',fill:'forwards'});
+ an.onfinish=()=>{ting();S.turn=r;save();drawTeams();$('tres').textContent=`${r?'Решка':'Орёл'}! Первой играет команда «${S.teams[r].n.trim()}»`;flipping=false;$('flip').disabled=false;$('flip').textContent='Бросить ещё раз'}}
+function showSplash(){const sp=$('splash');if(!sp)return;drawCoin();$('tres').textContent='';$('flip').textContent='Бросить монетку';sp.hidden=false;requestAnimationFrame(()=>sp.classList.remove('off'))}
+$('flip').addEventListener('click',flipCoin);
+$('qa').addEventListener('click',e=>{if(e.target.closest('#melbtn')&&cur){const q=cats[cur.ci].q[cur.r];if(TUNES[q[1]])playMel(TUNES[q[1]])}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on')&&cur&&cur.type!=='fin')show(false)});
+
+load();setRound();drawBoard();drawTeams();drawCoin();
+if(/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(Object.keys(S.used).length===(cats.length-(S.round===2?(S.strike||[]).length:0))*5){if(S.fin||S.round>=2)finalStakes();else endRound()}
+}
+</script>
+<style>
+/* iPad */
+html{-webkit-text-size-adjust:100%}
+button,input,.cell,.opt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (hover:none){.cell:hover:not(:disabled),.opt:hover:not(:disabled),.ghost:hover,.rsw button:hover:not(.on):not(.lock){background:inherit}}
+@media (orientation:landscape) and (min-width:900px) and (max-height:900px){
+ .wrap{padding-top:10px;padding-bottom:10px}
+ .head{margin-bottom:10px}.logo{max-height:76px}
+ .board>*{min-height:clamp(44px,7.4vh,76px)}
+ .stand{margin-top:16px;--av:clamp(80px,11vh,110px)}
+ .pod{padding:22px 10px 10px}.score{margin-top:4px;font-size:38px}
+ .turn-line{margin-top:10px;font-size:22px}
+}
+@media (orientation:portrait) and (min-width:700px){
+ .board>*{min-height:clamp(66px,7.8vh,110px)}
+ .plate input{font-size:28px}
+ .cat{font-size:clamp(20px,3vw,28px)}
+ .cell{font-size:clamp(34px,5.4vw,52px)}
+ .stand{margin-top:48px;--av:clamp(120px,18vw,160px)}
+ .pl{width:clamp(220px,32vw,280px)}
+ .turn-line{font-size:28px}
+ .q h2{font-size:clamp(34px,5.4vw,50px)}
+ .q h2.long{font-size:clamp(26px,3.6vw,34px)}
+ .opt{font-size:clamp(24px,3.4vw,30px);min-height:72px}
+}
+</style>
+</body>
+</html>
