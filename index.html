@@ -56,7 +56,7 @@ button,input{font:inherit}button{cursor:pointer}
 <div class="wrap">
 <header class="head">
   <div><img class="logo on" id="logo" src="logo.png" alt="Своя игра" onerror="this.classList.remove('on')"></div>
-  <div class="row" style="align-items:center"><div class="rsw" id="rsw" role="group" aria-label="Тур"><button data-rd="0">Тур 1</button><button data-rd="1">Тур 2</button><button data-rd="2">Финал</button></div><span id="rnd" hidden></span><button class="ghost" id="mus" aria-pressed="true">Музыка: вкл</button><button class="ghost" id="undo" disabled title="Вернуть последний засчитанный вопрос и очки">Отменить ход</button><button class="ghost" id="reset">Новая игра</button></div>
+  <div class="row" style="align-items:center"><div class="rsw" id="rsw" role="group" aria-label="Тур"><button data-rd="0">Тур 1</button><button data-rd="1">Тур 2</button><button data-rd="2">Финал</button></div><span id="rnd" hidden></span><span class="pktag" id="pktag" hidden>HARD</span><button class="ghost" id="mus" aria-pressed="true">Музыка: вкл</button><button class="ghost" id="undo" disabled title="Вернуть последний засчитанный вопрос и очки">Отменить ход</button><button class="ghost" id="reset">Новая игра</button></div>
 </header>
 
 <style>
@@ -232,6 +232,12 @@ button.cat{background:transparent;border-radius:0;cursor:pointer}
 @media (orientation:portrait) and (min-height:900px){.splash{align-content:center;padding-bottom:8vh}}
 .splash .big{font-size:32px;padding:10px 40px;min-height:60px}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.packs{display:inline-flex;border:2px solid rgb(255 215 106/.6);border-radius:99px;overflow:hidden;background:rgb(0 0 20/.45)}
+.packs button{min-height:clamp(52px,6.4vh,140px);padding:0 clamp(22px,2.4vh,56px);border:0;background:transparent;color:#e6e9ff;font:600 clamp(24px,3.4vh,72px)/1 'Yanone Kaffeesatz',sans-serif}
+.packs button.on{background:var(--gold);color:#1a0a00}
+.packs button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.pktag{padding:.15em .6em;border-radius:99px;background:#b52238;color:#fff;font:600 max(16px,min(1.6vw,2.4vh)) 'Yanone Kaffeesatz',sans-serif;letter-spacing:.06em}
+.art img[src*="art/hard/"],.art img[src^="data:image/jpeg"]{border-radius:10px}
 /* splash scales with the screen */
 .splash{align-content:center;padding:3vh 3vw;gap:clamp(12px,2.6vh,60px)}
 .spin img{max-width:min(82vw,70vh);max-height:34vh}
@@ -244,7 +250,7 @@ button.cat{background:transparent;border-radius:0;cursor:pointer}
 .splash .row{gap:clamp(14px,1.6vw,40px)}
 .splash .row>button{min-width:clamp(230px,min(26vw,34vh),620px);height:clamp(64px,7vh,150px);min-height:clamp(64px,7vh,150px);font-size:clamp(30px,3.6vh,76px);padding:0 clamp(30px,3vh,70px)}
 </style>
-<div class="splash" id="splash"><div class="spin" id="spin"><img src="logo.png" alt="Своя игра" onerror="this.closest('.spin').innerHTML='&lt;span&gt;Своя игра&lt;/span&gt;&lt;span class=back aria-hidden=true&gt;Своя игра&lt;/span&gt;'"><img class="back" src="logo.png" alt="" aria-hidden="true"></div><div class="toss"><div class="coin" id="coin"></div><div class="tlab" id="tlab"></div><div class="tres" id="tres" aria-live="polite"></div></div><div class="row"><button class="ghost big2" id="flip">Бросить монетку</button><button class="big" id="start">Начать игру</button></div></div>
+<div class="splash" id="splash"><div class="spin" id="spin"><img src="logo.png" alt="Своя игра" onerror="this.closest('.spin').innerHTML='&lt;span&gt;Своя игра&lt;/span&gt;&lt;span class=back aria-hidden=true&gt;Своя игра&lt;/span&gt;'"><img class="back" src="logo.png" alt="" aria-hidden="true"></div><div class="packs" id="packs" role="group" aria-label="Выбор части"><button data-pack="0">Часть 1</button><button data-pack="1">Часть 2 · HARD</button></div><div class="toss"><div class="coin" id="coin"></div><div class="tlab" id="tlab"></div><div class="tres" id="tres" aria-live="polite"></div></div><div class="row"><button class="ghost big2" id="flip">Бросить монетку</button><button class="big" id="start">Начать игру</button></div></div>
 <div class="ov" id="sov" role="dialog" aria-modal="true" aria-labelledby="st">
   <div class="q">
     <h2 id="st">Своё оформление</h2>
@@ -361,7 +367,123 @@ const r3=[
   ["Какой певец в 1970 году пришёл в Белый дом и выпросил у Никсона значок агента по борьбе с наркотиками?", "Элвис Пресли", "Фото их рукопожатия до сих пор одно из самых заказываемых в Национальном архиве США.", ["Фрэнк Синатра", "Джонни Кэш", "Боб Дилан"]],
   ["С чем Никсон, по воспоминаниям, любил есть творог?", "С кетчупом", "Простой обед президента: творог, политый кетчупом.", ["С мёдом", "С вареньем", "С горчицей"]]]}
 ];
-const rounds=[r1,r2,r3];let cats=r1,vals=[100,200,300,400,500];const T=120;
+// Часть 2 (HARD). Пятый элемент — картинка к вопросу.
+const h1=[
+ {n:"Паша Техник",q:[
+  ["Какой киногерой фигурирует в названии дебютного альбома Kunteynir 2004 года?", "Эдвард Руки-ножницы", "Альбом так и назывался — «Эдвард Руки-ножницы».", ["Терминатор", "Фредди Крюгер", "Шрек"], "art/hard/q01.jpg"],
+  ["Как назывался альбом Kunteynir 2007 года, похожий на название сомнительного фастфуда?", "Блёвбургер", "Фастфуд, от которого лучше держаться подальше.", ["Чизбургер с кровью", "Шаурма судьбы", "Хот-дог в подъезде"], "art/hard/q02.jpg"],
+  ["Какой птице посвящено название двухчастного сольного альбома Паши Техника 2017 года?", "Гусь", "Альбом «Статистика гуся», две части.", ["Голубь", "Ворона", "Утка"], "art/hard/q03.jpg"],
+  ["Какой трёхзначный номер с точкой носил сольный альбом Паши Техника 2021 года?", "264.1", "Да, альбом назывался просто числом.", ["228.1", "316.2", "101.5"], "art/hard/q04.jpg"],
+  ["Какой участник Kunteynir выбрал псевдоним, обозначающий морского моллюска?", "МС Кальмар", "Кальмар — головоногий моллюск, а не рыба.", ["МС Осьминог", "МС Мидия", "МС Креветка"], "art/hard/q05.jpg"]]},
+ {n:"Старый ВКонтакте",q:[
+  ["Как называлась функция ВКонтакте для рисования мышкой прямо на стене друга?", "Граффити", "Рисунки мышкой на стене — главное искусство нулевых.", ["Каракули", "Пэйнт", "Скетч"], "art/hard/q06.jpg"],
+  ["Как называлась внутренняя валюта ВКонтакте, за которую покупали подарки?", "Голоса", "Подарки, рейтинг и приложения — всё за голоса.", ["Лайки", "Баллы", "Кредиты"], "art/hard/q07.jpg"],
+  ["Какой домен ВКонтакте использовал до vk.com?", "vkontakte.ru", "Короткий vk.com стал основным позже.", ["vkontakte.com", "vk.ru", "v-kontakte.net"], "art/hard/q08.jpg"],
+  ["В каком году запустили ВКонтакте?", "2006", "Сайт открылся осенью 2006 года.", ["2004", "2008", "2010"], "art/hard/q09.jpg"],
+  ["Как назывался элемент старого профиля ВКонтакте с текстом о настроении, часто — с цитатами?", "Статус", "Место для пацанских цитат и грустных строчек из песен.", ["Девиз", "Подпись", "Настроение"], "art/hard/q10.jpg"]]},
+ {n:"Мемы 2010-х",q:[
+  ["Как зовут собаку породы сиба-ину, ставшую оригиналом мема Doge?", "Кабосу", "Японская сиба-ину, её фото 2010 года стало мемом.", ["Хатико", "Чиби", "Сиба"], "art/hard/q11.jpg"],
+  ["Из какой страны «Гарольд, скрывающий боль»?", "Из Венгрии", "Андраш Арато — инженер на пенсии из Будапешта.", ["Из Польши", "Из Чехии", "Из Румынии"], "art/hard/q12.jpg"],
+  ["Как зовут девочку из мема Disaster Girl, улыбающуюся на фоне горящего дома?", "Зои Рот", "Позже она продала оригинал мема как NFT.", ["Эмма Стоун", "Мэдисон Ли", "Хлоя Клем"], "art/hard/q13.jpg"],
+  ["Как зовут человека, прославившегося как Hide the Pain Harold?", "Андраш Арато", "Он снимался для фотобанков, а стал мемом.", ["Ласло Ковач", "Иштван Надь", "Габор Сабо"], "art/hard/q14.jpg"],
+  ["Как звали кошку, известную всему миру как Grumpy Cat?", "Tardar Sauce", "Её недовольная мордочка — из-за карликовости.", ["Lil Bub", "Maru", "Keyboard Cat"], "art/hard/q15.jpg"]]},
+ {n:"Русские реалити-шоу",q:[
+  ["Какой телеканал показал первый сезон «Последнего героя» в 2001 году? (Название того времени.)", "ОРТ", "В 2002 году ОРТ переименовали в «Первый канал».", ["НТВ", "РТР", "ТВ-6"], "art/hard/q16.jpg"],
+  ["Кто вёл первый сезон «Последнего героя»?", "Сергей Бодров-младший", "Потом шоу вели Николай Фоменко и другие.", ["Николай Фоменко", "Владимир Пресняков", "Дмитрий Нагиев"], "art/hard/q17.jpg"],
+  ["Кто вела «Фабрику звёзд» начиная с первого сезона?", "Яна Чурикова", "Её фраза «Фабрика звёзд» — голос нулевых.", ["Ксения Собчак", "Ольга Шелест", "Тутта Ларсен"], "art/hard/q18.jpg"],
+  ["Как звали первую победительницу «Битвы экстрасенсов»?", "Наталья Воротникова", "Победила в первом сезоне в 2007 году.", ["Зираддин Рзаев", "Мехди Эбрагими Вафа", "Алексей Похабов"], "art/hard/q19.jpg"],
+  ["Какая группа победила в первом сезоне «Фабрики звёзд»?", "Корни", "Хит «Ты узнаешь её из тысячи».", ["Отпетые мошенники", "Фабрика", "Банды"], "art/hard/q20.jpg"]]},
+ {n:"Мода нулевых",q:[
+  ["Как называются джинсы с посадкой сильно ниже талии?", "Low-rise", "Главный тренд нулевых.", ["High-waist", "Mom jeans", "Boyfriend"], "art/hard/q21.jpg"],
+  ["Как называют тренд, когда над джинсами виден треугольник стрингов?", "Whale tail («китовый хвост»)", "Похоже на хвост кита над водой.", ["Butterfly", "Dolphin fin", "Bunny ears"], "art/hard/q22.jpg"],
+  ["Какой бренд прославился яркими принтами по мотивам татуировок Дона Эда Харди?", "Ed Hardy", "Тигры, розы и черепа на всём подряд.", ["Von Dutch", "Juicy Couture", "Affliction"], "art/hard/q23.jpg"],
+  ["Как называлась модель сумки Dior, похожая на седло?", "Saddle", "Saddle — по-английски «седло».", ["Lady Dior", "Book Tote", "Baguette"], "art/hard/q24.jpg"],
+  ["Как назывались широкие резинки для волос с объёмными складками ткани?", "Scrunchies", "Резинки-«пончики» вернулись в моду снова.", ["Bandana", "Hairpin", "Claw clip"], "art/hard/q25.jpg"]]},
+ {n:"Реклама, за которую стыдно",q:[
+  ["Какой банк в 1990-х снимал костюмированные исторические мини-фильмы для рекламы?", "Империал", "Ролики «Всемирная история. Банк Империал».", ["Менатеп", "Инкомбанк", "СБС-Агро"], "art/hard/q26.jpg"],
+  ["Какой стиральный порошок рекламировали, сравнивая белизну двух вещей после стирки?", "Tide", "«Обычный порошок» против Tide.", ["Ариэль", "Миф", "Персил"], "art/hard/q27.jpg"],
+  ["Какой магазин техники в 2008 году попал в тройку любимых рекламных роликов по опросу Левада-центра?", "Эльдорадо", "Ролик вошёл в тройку любимых по опросу Левада-центра.", ["М.Видео", "Техносила", "Связной"], "art/hard/q28.jpg"],
+  ["Какой растворимый напиток назывался так же, как английский глагол «приглашать»?", "Invite", "«Просто добавь воды».", ["Yupi", "Zuko", "Upsi"], "art/hard/q29.jpg"],
+  ["Какой шоколадный батончик рекламировали кокосом и тропическим пляжем?", "Bounty", "«Райское наслаждение».", ["Twix", "Snickers", "Milky Way"], "art/hard/q30.jpg"]]}
+];
+const h2=[
+ {n:"Безумные диктаторы",q:[
+  ["Какой римский император, по Светонию, собирался сделать своего коня консулом?", "Калигула", "Коня звали Инцитат. Правда ли это — неизвестно.", ["Нерон", "Тиберий", "Коммод"], "art/hard/q31.jpg"],
+  ["Какого правителя Туркменистана называли Туркменбаши?", "Сапармурат Ниязов", "«Туркменбаши» значит «глава всех туркмен».", ["Гурбангулы Бердымухамедов", "Ислам Каримов", "Нурсултан Назарбаев"], "art/hard/q32.jpg"],
+  ["Какой румынский диктатор носил титул «Кондукэтор»?", "Николае Чаушеску", "Conducător — «вождь».", ["Ион Антонеску", "Георге Георгиу-Деж", "Тодор Живков"], "art/hard/q33.jpg"],
+  ["Какой титул принял в 1976 году Жан-Бедель Бокасса?", "Император", "Он короновался императором Центральноафриканской империи.", ["Король", "Фараон", "Султан"], "art/hard/q34.jpg"],
+  ["Как называлась книга Ниязова, которую обязательно изучали при его правлении?", "Рухнама", "«Книга души». По ней даже сдавали экзамены на права.", ["Туркменнама", "Китаб-и-Миллет", "Ак-Китап"], "art/hard/q35.jpg"]]},
+ {n:"Секты и культы",q:[
+  ["Как называется религиозное движение, основанное фантастом Л. Роном Хаббардом?", "Саентология", "Хаббард начинал с книги «Дианетика».", ["Раэлизм", "Теософия", "Эккан"], "art/hard/q36.jpg"],
+  ["Как называется карго-культ острова Танна, связанный с фигурой Джона Фрума?", "Движение Джона Фрума", "Островитяне ждут, что Джон Фрум привезёт «карго» — товары.", ["Культ принца Филиппа", "Культ Тома Наваннаса", "Культ Святого Самолёта"], "art/hard/q37.jpg"],
+  ["Как называется японское движение, основанное Ёсиказу Окадой, с практикой передачи «света» ладонью?", "Махикари", "«Махикари» значит «истинный свет».", ["Аум Синрикё", "Тэнрикё", "Сока Гаккай"], "art/hard/q38.jpg"],
+  ["Какое движение основал Клод Ворийон, известный как Раэль?", "Раэлизм", "Учит, что людей создали инопланетяне — элохимы.", ["Саентология", "Небесные врата", "Храм народов"], "art/hard/q39.jpg"],
+  ["Как называлось движение Джорджа Бейкера, известного как Отец Дивайн?", "Миссия мира (Peace Mission)", "Его последователи считали его воплощением Бога.", ["Храм народов", "Ветвь Давидова", "Дети Бога"], "art/hard/q40.jpg"]]},
+ {n:"Грибы",q:[
+  ["Как называется гриб, похожий на красные щупальца, вылезающие из земли?", "Цветохвостник Арчера", "Его ещё называют «пальцы дьявола».", ["Весёлка обыкновенная", "Решёточник красный", "Мутинус собачий"], "art/hard/q41.jpg"],
+  ["Какой гриб светится зеленоватым светом и известен как jack-o’-lantern mushroom?", "Омфалот масличный", "Ядовит, а в темноте светятся его пластинки.", ["Опёнок осенний", "Лисичка", "Панеллюс вяжущий"], "art/hard/q42.jpg"],
+  ["Как называется гриб, похожий на белую гриву льва?", "Ежовик гребенчатый", "По-английски — Lion’s mane.", ["Спарассис курчавый", "Вёшенка", "Трутовик серно-жёлтый"], "art/hard/q43.jpg"],
+  ["Какой род грибов включает возбудителя спорыньи злаков?", "Клавицепс (Claviceps)", "Из спорыньи когда-то впервые получили ЛСД.", ["Аспергилл", "Фузариум", "Пеницилл"], "art/hard/q44.jpg"],
+  ["Как называется взаимовыгодный союз гриба и корней растения?", "Микориза", "Буквально «грибокорень».", ["Лишайник", "Мицелий", "Ризоид"], "art/hard/q45.jpg"]]},
+ {n:"Странные фобии",q:[
+  ["Как называют страх бород?", "Погонофобия", "От греческого pogon — «борода».", ["Трихофобия", "Барбофобия", "Хирофобия"], "art/hard/q46.jpg"],
+  ["Как называют страх пуговиц?", "Кумпунофобия", "Говорят, ею страдал Стив Джобс.", ["Бутонофобия", "Арахибутирофобия", "Номофобия"], "art/hard/q47.jpg"],
+  ["Как называют неприязнь к скоплениям мелких отверстий — как в лотосе или сыре?", "Трипофобия", "Официальным диагнозом не считается.", ["Агорафобия", "Акрофобия", "Кинофобия"], "art/hard/q48.jpg"],
+  ["Как называется страх замкнутых пространств?", "Клаустрофобия", "Claustrum по-латыни — «закрытое место».", ["Агорафобия", "Никтофобия", "Акрофобия"], "art/hard/q49.jpg"],
+  ["Как называется страх числа 13?", "Трискайдекафобия", "Поэтому в отелях часто нет 13-го этажа.", ["Тетрафобия", "Параскаведекатриафобия", "Арифмофобия"], "art/hard/q50.jpg"]]},
+ {n:"Беларусь",q:[
+  ["Как расшифровывается ССРБ — республика, провозглашённая в январе 1919 года?", "Социалистическая Советская Республика Белоруссия", "Провозглашена в Смоленске 1 января 1919 года.", ["Союз Советских Республик Белоруссии", "Свободная Социалистическая Республика Беларусь", "Советская Социалистическая Республика Белорусь"], "art/hard/q51.jpg"],
+  ["Как называется замковый комплекс XVI века в Беларуси, внесённый в список ЮНЕСКО?", "Мирский замок", "Стоит в посёлке Мир Гродненской области.", ["Несвижский замок", "Лидский замок", "Брестская крепость"], "art/hard/q52.jpg"],
+  ["На какую фигуру похоже главное здание Национальной библиотеки в Минске?", "Ромбокубооктаэдр", "Минчане зовут его «алмазом».", ["Додекаэдр", "Икосаэдр", "Усечённый куб"], "art/hard/q53.jpg"],
+  ["Как называется национальный парк, часть которого находится в Польше?", "Беловежская пуща", "Здесь живут зубры.", ["Браславские озёра", "Припятский", "Нарочанский"], "art/hard/q54.jpg"],
+  ["Какой белорусский город до 1932 года назывался Койданово?", "Дзержинск", "Переименован в честь Феликса Дзержинского.", ["Молодечно", "Слуцк", "Борисов"], "art/hard/q55.jpg"]]},
+ {n:"Город или диагноз?",q:[
+  ["Дно — город или медицинский термин?", "Город", "Город в Псковской области.", ["Медицинский термин"], "art/hard/q56.jpg"],
+  ["Дизартрия — город или медицинский термин?", "Медицинский термин", "Нарушение произношения из-за проблем с нервами и мышцами речи.", ["Город"], "art/hard/q57.jpg"],
+  ["Губаха — город или медицинский термин?", "Город", "Город в Пермском крае.", ["Медицинский термин"], "art/hard/q58.jpg"],
+  ["Агнозия — город или медицинский термин?", "Медицинский термин", "Нарушение узнавания предметов, звуков или лиц.", ["Город"], "art/hard/q59.jpg"],
+  ["Акинезия — город или медицинский термин?", "Медицинский термин", "Отсутствие или затруднение произвольных движений.", ["Город"], "art/hard/q60.jpg"]]}
+];
+const h3=[
+ {n:"Симпсоны",q:[
+  ["Что скрывается за буквой J. в имени Гомера Симпсона?", "Jay", "Отсылка к «J» в имени Буллвинкля и Рокки.", ["John", "James", "Joseph"], "art/hard/q61.jpg"],
+  ["Как зовут трёхглазую рыбу из Спрингфилда?", "Блинки", "Мутант из реки возле АЭС мистера Бёрнса.", ["Пинки", "Немо", "Глазастик"], "art/hard/q62.jpg"],
+  ["Какое настоящее имя у Сайдшоу Боба?", "Роберт Андерданк Тервиллигер", "Его брат Сесил и отец доктор Тервиллигер тоже появлялись в сериале.", ["Роберт Кракауэр", "Бобби Купер", "Роберт Терренс Миллер"], "art/hard/q63.jpg"],
+  ["Как звали злого близнеца Барта из «Treehouse of Horror VII»?", "Хьюго", "Его держали на чердаке и кормили рыбьими головами.", ["Ганс", "Отто", "Шерри"], "art/hard/q64.jpg"],
+  ["Какое имя было у Джебедайи Спрингфилда при рождении?", "Ханс Шпрунгфельд", "Он был пиратом, по версии Лизы.", ["Иоганн Шпрингер", "Джебби Сайкс", "Ганс Шпрингфилд"], "art/hard/q65.jpg"]]},
+ {n:"Южный парк",q:[
+  ["Как называется супергеройское альтер эго Кенни?", "Мистерион", "Только Мистерион помнит, что Кенни бессмертен.", ["Енот", "Профессор Хаос", "Человек-воздушный змей"], "art/hard/q66.jpg"],
+  ["Как называлась бойз-бэнд группа, которую создали мальчики из Южного парка?", "Fingerbang", "Название было явно неудачным.", ["Faith+1", "Crack Baby", "Lords of the Underworld"], "art/hard/q67.jpg"],
+  ["Как зовут рождественский говорящий персонаж из фекалий?", "Мистер Хэнки", "«Хауди-хо!»", ["Мистер Шляпа", "Мистер Слейв", "Мистер Мэки"], "art/hard/q68.jpg"],
+  ["Как зовут отца Стэна?", "Рэнди Марш", "Геолог, позже — фермер, выращивающий траву.", ["Джеральд Брофловски", "Стюарт Маккормик", "Стивен Стотч"], "art/hard/q69.jpg"],
+  ["Кто, по эпизоду 201, настоящий отец Картмана?", "Джек Тенорман", "Тот самый, которого Картман сам же подставил.", ["Мистер Гаррисон", "Шеф", "Мэр Мак-Дэниелс"], "art/hard/q70.jpg"]]},
+ {n:"Русский рейв",q:[
+  ["В каком городе в 1993 году открылся клуб «Тоннель»?", "Санкт-Петербург", "Один из первых техно-клубов России.", ["Москва", "Екатеринбург", "Казань"], "art/hard/q71.jpg"],
+  ["Чем изначально было помещение легендарного клуба «Тоннель»?", "Бомбоубежищем", "Бывшее бомбоубежище на Петроградской стороне.", ["Станцией метро", "Овощебазой", "Котельной"], "art/hard/q72.jpg"],
+  ["Кто скрывался за сценическим именем DJ Грув?", "Евгений Рудин", "Автор хита «Счастье есть».", ["Андрей Бартенев", "Сергей Шнуров", "Евгений Хавтан"], "art/hard/q73.jpg"],
+  ["В каком павильоне ВДНХ прошла Gagarin Party в декабре 1991 года?", "Космос", "Первый в стране массовый рейв — среди ракет.", ["Электрификация", "Земледелие", "Атомная энергия"], "art/hard/q74.jpg"],
+  ["Как расшифровывается название проекта ППК?", "Пименов, Поляков, Коржов", "По фамилиям основателей. Хит — «Воскрешение».", ["Пустота, Поток, Космос", "Питерский Прогрессивный Коллектив", "Пульс, Пламя, Клуб"], "art/hard/q75.jpg"]]},
+ {n:"Культовые видеоигры",q:[
+  ["Как зовут учёного в оранжевом защитном костюме из Half-Life?", "Гордон Фримен", "Учёный с монтировкой, который ни разу не сказал ни слова.", ["Айзек Кларк", "Илай Вэнс", "Адриан Шепард"], "art/hard/q76.jpg"],
+  ["Какой город — главная локация GTA: Vice City?", "Вайс-Сити", "Пародия на Майами 1980-х.", ["Либерти-Сити", "Сан-Фиерро", "Лос-Сантос"], "art/hard/q77.jpg"],
+  ["Как называется подводный город в BioShock?", "Восторг (Rapture)", "Утопия Эндрю Райана на дне океана.", ["Колумбия", "Атлантис", "Сити 17"], "art/hard/q78.jpg"],
+  ["Как называется организация, которой принадлежит испытательный комплекс в Portal?", "Aperture Science", "Там работает GLaDOS и обещает торт.", ["Black Mesa", "Umbrella", "Abstergo"], "art/hard/q79.jpg"],
+  ["Как называется город, где разворачивается Disco Elysium?", "Ревашоль", "Портовый город, разрушенный революцией.", ["Даннуолл", "Новиград", "Карнака"], "art/hard/q80.jpg"]]},
+ {n:"Странная архитектура",q:[
+  ["В каком городе стоит Танцующий дом Фрэнка Гери и Владо Милунича?", "Прага", "Ещё его зовут «Джинджер и Фред».", ["Вена", "Будапешт", "Братислава"], "art/hard/q81.jpg"],
+  ["Как называется жилой комплекс из бетонных кубов Моше Сафди в Монреале?", "Habitat 67", "Построен к Всемирной выставке 1967 года.", ["Кубические дома", "Nakagin Capsule Tower", "Unité d’Habitation"], "art/hard/q82.jpg"],
+  ["В какой стране стоит офис-корзина компании Longaberger?", "В США", "Штат Огайо, компания делала плетёные корзины.", ["В Канаде", "В Китае", "В Германии"], "art/hard/q83.jpg"],
+  ["В каком польском городе находится «Кривой домик»?", "Сопот", "Стоит на главной улице курорта.", ["Гданьск", "Краков", "Вроцлав"], "art/hard/q84.jpg"],
+  ["Что изображает брюссельский Атомиум?", "Кристаллическую ячейку железа", "Увеличена в 165 миллиардов раз.", ["Молекулу ДНК", "Атом урана", "Молекулу воды"], "art/hard/q85.jpg"]]},
+ {n:"Угадай фильм по ковру",q:[
+  ["В каком фильме такой ковролин украшает коридор отеля?", "Сияние (1980)", "Отель «Оверлук» и Дэнни на трёхколёсном велосипеде.", ["Бартон Финк (1991)", "Отель «Гранд Будапешт» (2014)", "Психо (1960)"], "art/hard/q86.jpg"],
+  ["В какой культовой комедии кража и порча ковра запускают весь сюжет?", "Большой Лебовски (1998)", "Чувак просто хотел вернуть свой ковёр.", ["Фарго (1996)", "Тупой и ещё тупее (1994)", "Криминальное чтиво (1994)"], "art/hard/q87.jpg"],
+  ["В каком фильме Уэса Андерсона события крутятся вокруг отеля в вымышленной Зубровке?", "Отель «Гранд Будапешт» (2014)", "Месье Густав и мальчик-лобби Зеро.", ["Королевство полной луны (2012)", "Французский вестник (2021)", "Бесподобный мистер Фокс (2009)"], "art/hard/q88.jpg"],
+  ["В каком фильме Кубрика герой попадает на таинственный приём в загородном особняке?", "С широко закрытыми глазами (1999)", "Последний фильм Кубрика, с Томом Крузом и Николь Кидман.", ["Заводной апельсин (1971)", "Барри Линдон (1975)", "Цельнометаллическая оболочка (1987)"], "art/hard/q89.jpg"],
+  ["Какой фильм Уэса Андерсона рассказывает о семье одарённых детей в Нью-Йорке?", "Семейка Тененбаум (2001)", "Бывшие вундеркинды и их странный отец.", ["Академия Рашмор (1998)", "Поезд на Дарджилинг (2007)", "Водная жизнь (2004)"], "art/hard/q90.jpg"]]}
+];
+const hfinal=["Как называлась первая песня, клип на которую показали на MTV в 1981 году?", "Video Killed the Radio Star", "Группа The Buggles. Символично: видео убило звезду радио.", ["Thriller", "Money for Nothing", "Take On Me"]];
+let rounds=[r1,r2,r3];let cats=r1,vals=[100,200,300,400,500];const T=120;
 // Блокировка туров: true — тур открывается после прохождения предыдущего, false — все туры открыты.
 const LOCK_ROUNDS=true;
 function setRound(){S.reached=LOCK_ROUNDS?Math.max(S.reached??S.round,S.round):2;cats=rounds[S.round];vals=[1,2,3,4,5].map(x=>x*100*(S.round+1));$('rnd').textContent=S.round===2?'Финал':`Тур ${S.round+1} из 3`;document.querySelectorAll('#rsw button').forEach(b=>{const r=+b.dataset.rd;b.classList.toggle('on',r===S.round);b.classList.toggle('lock',r>S.reached);b.setAttribute('aria-disabled',r>S.reached);b.title=r>S.reached?'Откроется, когда пройдёте предыдущий тур':''});save()}
@@ -369,13 +491,18 @@ function goRound(n){if(n===S.round||n>(S.reached??S.round))return;S.round=n;S.us
 function startStrike(){S.strike=[];S.strk=0;S.strk0=S.turn}
 const striking=()=>S.round===2&&S.strk!=null&&S.strk<2;
 function strikeTopic(ci){if(!striking())return;if(ci!=null&&(S.strike.includes(ci)||cats.length-S.strike.length<=1))return;snap();if(ci!=null)S.strike.push(ci);S.strk++;S.turn=1-S.turn;if(S.strk>=2){S.turn=S.strk0;S.sp=specials(cats.length,S.strike)}save();drawBoard();drawTeams()}
-const final=['Какой город был столицей древнего Иберийского царства, пока столицу не перенесли в Тбилиси?','Мцхета','Древняя столица Иберии, там же стоит собор Светицховели.',['Кутаиси','Уплисцихе','Вани']];
+const final0=['Какой город был столицей древнего Иберийского царства, пока столицу не перенесли в Тбилиси?','Мцхета','Древняя столица Иберии, там же стоит собор Светицховели.',['Кутаиси','Уплисцихе','Вани']];
+let final=final0,FT='Древняя Грузия';
+const PACKS=[{r:[r1,r2,r3],f:final0,ft:'Древняя Грузия'},{r:[h1,h2,h3],f:hfinal,ft:'MTV'}];
+function usePack(){const p=PACKS[S.pack||0]||PACKS[0];rounds=p.r;final=p.f;FT=p.ft;cats=rounds[S.round||0];
+ document.querySelectorAll('#packs button').forEach(b=>{const on=+b.dataset.pack===(S.pack||0);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ const t=document.getElementById('pktag');if(t)t.hidden=!S.pack}
 const CAT='<svg viewBox="0 0 200 150" aria-hidden="true"><path d="M30 60 Q100 30 170 60 L160 140 Q100 150 40 140Z" fill="#b8874a"/><path d="M30 60 Q100 30 170 60" stroke="#7a5527" stroke-width="6" fill="none"/><path d="M70 52 l8 -28 l16 22 M130 52 l-8 -28 l-16 22" fill="#3a2a22"/><ellipse cx="100" cy="52" rx="36" ry="18" fill="#3a2a22"/><circle cx="86" cy="48" r="5" fill="#f2b33d"/><circle cx="114" cy="48" r="5" fill="#f2b33d"/><path d="M60 100 q40 20 80 0" stroke="#7a5527" stroke-width="4" fill="none"/></svg>';
 let S,cur=null,marks={},actx;
 
 function fresh(){
-  const names=S?S.teams.map(t=>t.n):['Команда 1','Команда 2'];
-  S={teams:names.map(n=>({n,s:0})),used:{},sp:specials(r1.length),turn:0,fin:false,round:0,reached:0,lockv:1};
+  const names=S?S.teams.map(t=>t.n):['Команда 1','Команда 2'],pack=S?S.pack||0:0;
+  S={teams:names.map(n=>({n,s:0})),used:{},sp:specials(PACKS[pack].r[0].length),turn:0,fin:false,round:0,reached:0,lockv:1,pack};usePack();
 }
 function specials(nc,ex=[]){
   // Кот в мешке и Аукцион — только на трёх самых дорогих вопросах темы, в разных темах.
@@ -384,7 +511,7 @@ function specials(nc,ex=[]){
   const rest=[];for(let c=0;c<nc;c++)if(!ex.includes(c))for(let r=0;r<5;r++)if(!sp[c+'-'+r])rest.push(c+'-'+r);
   sp[sh(rest)[0]]='safe';return sp}
 function save(){try{localStorage.setItem('svoya-3t',JSON.stringify(S))}catch(_){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('svoya-3t'));if(d&&d.teams&&d.used&&d.sp&&d.round!=null){S=d;if(LOCK_ROUNDS&&!S.lockv){S.reached=S.round;S.lockv=1}return}}catch(_){}fresh()}
+function load(){try{const d=JSON.parse(localStorage.getItem('svoya-3t'));if(d&&d.teams&&d.used&&d.sp&&d.round!=null){S=d;if(LOCK_ROUNDS&&!S.lockv){S.reached=S.round;S.lockv=1}usePack();return}}catch(_){}fresh()}
 
 function beep(f,d){try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}catch(_){}}
 // Звук верного ответа: короткие фанфары. Неверного: грустное «вау-вау».
@@ -621,8 +748,9 @@ function showQ(){
   $('qt').textContent=q[0];$('qt').classList.toggle('long',q[0].length>140);$('qv').textContent=cur.val;
   const auc=cur.type==='auc';if(auc)$('qv').textContent=cur.st.join(' / ');
   const who=auc?`<p style="margin:-8px 0 14px;opacity:.85">Ставки: ${S.teams.map((t,i)=>`<b>${esc(t.n)}</b> — ${cur.st[i]}`).join(' · ')}</p>`:cur.team==null?'':`<p style="margin:-8px 0 14px;opacity:.85">Отвечает: <b>${esc(S.teams[cur.team].n)}</b>, на кону ${cur.val}</p>`;
-  const mel=TUNES[q[1]];
-  $('qa').innerHTML=who+(QART[q[1]]?`<div class="art">${QART[q[1]]}</div>`:'')+(mel?`<div class="row" style="justify-content:center;margin:0 0 18px"><button class="big mel" id="melbtn"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Послушать ещё раз</button></div><p id="melnote" hidden style="margin:-8px 0 16px;color:#ffb3bc">Файл с отрывком не найден (${esc(mel.src||'')}). Ведущий, напойте сами!</p>`:'')+`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>auc?`<div class="opt"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></div>`:`<button class="opt" data-o="${i}"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></button>`).join('')}</div>${auc?aucPickers():''}<div id="after"><div class="row"><button class="big close" id="skip">Закрыть</button>${auc?'<button class="big" id="reveal" disabled>Показать ответ</button>':''}</div></div>`;
+  const mel=S.pack?null:TUNES[q[1]];
+  const qi=q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
+  $('qa').innerHTML=who+(qi?`<div class="art">${qi}</div>`:'')+(mel?`<div class="row" style="justify-content:center;margin:0 0 18px"><button class="big mel" id="melbtn"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Послушать ещё раз</button></div><p id="melnote" hidden style="margin:-8px 0 16px;color:#ffb3bc">Файл с отрывком не найден (${esc(mel.src||'')}). Ведущий, напойте сами!</p>`:'')+`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>auc?`<div class="opt"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></div>`:`<button class="opt" data-o="${i}"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></button>`).join('')}</div>${auc?aucPickers():''}<div id="after"><div class="row"><button class="big close" id="skip">Закрыть</button>${auc?'<button class="big" id="reveal" disabled>Показать ответ</button>':''}</div></div>`;
   show(true);startTimer();
   if(mel){playMel(mel);return}
   if(!phrase(PHQ,q[1],null,musLater))startMusic();
@@ -639,7 +767,7 @@ function pickOpt(n){stopMel();
   $('after').innerHTML=`<div class="ans"><strong>${ok?'Верно!':'Неверно.'} Ответ: ${esc(q[1])}</strong><span>${esc(q[2])}</span></div>${(ART[cats[cur.ci].n+"|"+q[1]]||ART[q[1]])?`<div class="art">${ART[cats[cur.ci].n+"|"+q[1]]||ART[q[1]]}</div>`:""}${panel}<div class="row"><button class="big close" id="unpick">Отменить выбор</button><button class="big" id="done">Готово</button></div>`;
 }
 // Аукцион: обе команды выбирают вариант, потом ведущий показывает ответ.
-function aucPickers(){return `<div class="pick2">${S.teams.map((t,i)=>`<div class="prow"><b>${esc(t.n)}</b><span class="pk">${[0,1,2,3].map(k=>`<button class="pb ${cur.pick[i]===k?'sel':''}" data-pt="${i}" data-pk="${k}" aria-label="${esc(t.n)}: вариант ${'АБВГ'[k]}">${'АБВГ'[k]}</button>`).join('')}</span><em>${cur.pick[i]==null?'ещё не выбрали':'выбор сделан'}</em></div>`).join('')}</div>`}
+function aucPickers(){return `<div class="pick2">${S.teams.map((t,i)=>`<div class="prow"><b>${esc(t.n)}</b><span class="pk">${cur.opts.map((_,k)=>`<button class="pb ${cur.pick[i]===k?'sel':''}" data-pt="${i}" data-pk="${k}" aria-label="${esc(t.n)}: вариант ${'АБВГ'[k]}">${'АБВГ'[k]}</button>`).join('')}</span><em>${cur.pick[i]==null?'ещё не выбрали':'выбор сделан'}</em></div>`).join('')}</div>`}
 function aucPick(i,k){if(cur.revealed)return;cur.pick[i]=cur.pick[i]===k?null:k;const box=$('qa').querySelector('.pick2');box.outerHTML=aucPickers();$('reveal').disabled=cur.pick.some(x=>x==null)}
 function aucReveal(){if(cur.pick.some(x=>x==null))return;stopMel();stopTimer();$('qa').querySelector('.timer')?.classList.remove('run');$('qa').querySelector(':scope>.art')?.remove();
   cur.revealed=true;const q=cats[cur.ci].q[cur.r];marks={};
@@ -654,7 +782,7 @@ function aucUnreveal(){if(cur_a)cur_a.pause();cur.revealed=false;marks={};
   $('qa').querySelector('.pick2').outerHTML=aucPickers();
   $('after').innerHTML='<div class="row"><button class="big close" id="skip">Закрыть</button><button class="big" id="reveal">Показать ответ</button></div>'}
 const hist=[];function snap(){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();$('undo').disabled=false}
-function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());save();setRound();drawBoard();drawTeams();show(false);$('undo').disabled=!hist.length}
+function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());usePack();save();setRound();drawBoard();drawTeams();show(false);$('undo').disabled=!hist.length}
 function unpick(){if(cur_a)cur_a.pause();marks={};
   $('qa').querySelectorAll('.opt').forEach(b=>{b.disabled=false;b.classList.remove('ok','no','dim')});
   $('after').innerHTML='<div class="row"><button class="big close" id="skip">Закрыть</button></div>'}
@@ -680,7 +808,7 @@ function nextRound(){S.round++;S.used={};S.sp=specials(rounds[S.round].length);S
 function finalStakes(){
   S.fin=true;save();drawTeams();cur={type:'fin'};
   $('qc').textContent='Суперфинал';$('qv').textContent='';$('qt').textContent='Суперфинал';
-  $('qa').innerHTML=`<p>Тема: <b>Древняя Грузия</b>. Команды тайно делают ставки. Команда с отрицательным счётом может поставить до 100.</p>
+  $('qa').innerHTML=`<p>Тема: <b>${esc(FT)}</b>. Команды тайно делают ставки. Команда с отрицательным счётом может поставить до 100.</p>
   <div class="fin">${S.teams.map((t,i)=>`<label>${esc(t.n)} <span>(счёт ${t.s})</span><input class="fs" data-i="${i}" type="number" inputmode="numeric" min="0" step="100" max="${Math.max(100,t.s)}" value="0"></label>`).join('')}</div>
   <button class="big" id="fq">Ставки сделаны</button>`;
   show(true);
@@ -760,6 +888,8 @@ function drawLogoSlot(){const el=$('lslot');if(!el)return;el.innerHTML=`<b>Ло�
 $('sov').addEventListener('change',e=>{if(e.target.id==='lfile'&&e.target.files[0]){const f=e.target.files[0];try{db&&db.transaction('f','readwrite').objectStore('f').put({blob:f,name:f.name},LOGO)}catch(_){}logoCustom=true;setLogo(URL.createObjectURL(f));drawLogoSlot()}});
 $('sov').addEventListener('click',e=>{if(e.target.id==='ldel'){try{db&&db.transaction('f','readwrite').objectStore('f').delete(LOGO)}catch(_){}logoCustom=false;setLogo(LOGO_DEF);drawLogoSlot()}});
 logoLoad();
+$('packs').addEventListener('click',e=>{const b=e.target.closest('button[data-pack]');if(!b)return;const k=+b.dataset.pack;if(k===(S.pack||0))return;
+ S.pack=k;fresh();hist.length=0;$('undo').disabled=true;save();setRound();drawBoard();drawTeams();show(false);usePack()});
 $('start').addEventListener('click',()=>{$('splash').classList.add('off');setTimeout(()=>{if($('splash').classList.contains('off'))$('splash').hidden=true},600)});
 let coinA=0,flipping=false;
 function drawCoin(){const ed=[...Array(13)].map((_,i)=>`<div class="ed" style="transform:translateZ(${i-6}px)"></div>`).join('');
