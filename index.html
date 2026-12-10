@@ -364,7 +364,7 @@ let S,cur=null,marks={},actx;
 
 function fresh(){
   const names=S?S.teams.map(t=>t.n):['Команда 1','Команда 2'];
-  S={teams:names.map(n=>({n,s:0})),used:{},sp:specials(r1.length),turn:0,fin:false,round:0,reached:0};
+  S={teams:names.map(n=>({n,s:0})),used:{},sp:specials(r1.length),turn:0,fin:false,round:0,reached:0,lockv:1};
 }
 function specials(nc,ex=[]){
   // Кот в мешке и Аукцион — только на трёх самых дорогих вопросах темы, в разных темах.
@@ -373,7 +373,7 @@ function specials(nc,ex=[]){
   const rest=[];for(let c=0;c<nc;c++)if(!ex.includes(c))for(let r=0;r<5;r++)if(!sp[c+'-'+r])rest.push(c+'-'+r);
   sp[sh(rest)[0]]='safe';return sp}
 function save(){try{localStorage.setItem('svoya-3t',JSON.stringify(S))}catch(_){}}
-function load(){try{const d=JSON.parse(localStorage.getItem('svoya-3t'));if(d&&d.teams&&d.used&&d.sp&&d.round!=null){S=d;return}}catch(_){}fresh()}
+function load(){try{const d=JSON.parse(localStorage.getItem('svoya-3t'));if(d&&d.teams&&d.used&&d.sp&&d.round!=null){S=d;if(LOCK_ROUNDS&&!S.lockv){S.reached=S.round;S.lockv=1}return}}catch(_){}fresh()}
 
 function beep(f,d){try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}catch(_){}}
 // Звук верного ответа: короткие фанфары. Неверного: грустное «вау-вау».
