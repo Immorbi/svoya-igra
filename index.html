@@ -240,7 +240,8 @@ button.cat{background:transparent;border-radius:0;cursor:pointer}
 /* Фотоархив: размытая версия поверх оригинала, после ответа плавно исчезает. Пропорции фото сохраняются. */
 .reveal{position:relative;display:inline-block;max-width:100%;vertical-align:top;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px rgb(0 0 0/.45)}.art .reveal img{display:block;max-width:min(100%,80vw);max-height:max(200px,40vh);width:auto;height:auto;border-radius:0;box-shadow:none}.art .reveal .b{position:absolute;max-width:none;max-height:none;inset:0;width:100%;height:100%;transition:opacity 1.6s ease}.art .reveal.done .b{opacity:0}.art .reveal:not(.ok){visibility:hidden}
 .art .reveal.bl img{filter:blur(26px) saturate(1.15);transform:scale(1.15);transition:filter 1.6s ease,transform 1.6s ease}.art .reveal.bl.done img{filter:none;transform:none}
-@media (prefers-reduced-motion:reduce){.reveal .b,.art .reveal.bl img{transition:none}}
+.art .reveal.gr img{filter:grayscale(1);transition:filter 1.6s ease}.art .reveal.gr.done img{filter:none}
+@media (prefers-reduced-motion:reduce){.reveal .b,.art .reveal.bl img,.art .reveal.gr img{transition:none}}
 .blurph{display:inline-block;vertical-align:top;height:max(140px,24vh);aspect-ratio:16/9;max-width:80vw;overflow:hidden;border-radius:10px;box-shadow:0 10px 24px rgb(0 0 0/.4)}.blurph i{display:block;width:100%;height:100%;background:center/cover no-repeat;filter:blur(18px) saturate(1.2);transform:scale(1.25)}
 .answ{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:16px}.answ:has(>:only-child){grid-template-columns:1fr}.answ .ans{margin:0;width:auto;max-width:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.answ .art{margin:0;justify-self:center}
 .answ .art.photo img{max-height:max(160px,30vh);max-width:100%;border-radius:10px}
@@ -561,6 +562,18 @@ const h5=[
   ["Продолжите фразу Лукашенко: «В 94-м меня расстреляли на восточной границе, меня расстреляли, но…»", "я не сдался", "Знаменитая оговорка о «покушении» 1994 года.", ["я выжил", "я вернулся", "я простил"], null, null],
   ["Продолжите фразу Лукашенко: «Даже если весь мир выступит сегодня против Лукашенко…»", "он всё равно станет президентом", "…«если он этого захочет».", ["он всё равно поедет на хоккей", "он останется в Минске", "он всё равно соберёт картошку"], null, null],
   ["Продолжите фразу Лукашенко: «Женщинам лесбиянство я прощаю, но…»", "голубизну мужикам — никогда в жизни", "Одна из самых цитируемых фраз Лукашенко.", ["курение мужикам — никогда", "измену мужикам — никогда", "пьянство мужикам — никогда"], null, null]]},
+ {n:"Мемы Рунета 2.0",q:[
+  ["Что изображено на оригинальном фото «Дратути»?", "Кусок фанеры", "Да, «собака» — это просто фанера.", ["Собака", "Картошка", "Камень"], null, "art/hard/rm01.jpg"],
+  ["Чем на самом деле был упоротый лис?", "Чучелом", "Неудачное чучело, сделанное таксидермистом-любителем.", ["Игрушкой", "Фотомонтажом", "Марионеткой"], "show", "art/hard/rm02.jpg"],
+  ["Какого цвета трактор Поросёнка Петра?", "Красный", "Красный трактор, едет в Кремль.", ["Зелёный", "Синий", "Жёлтый"], "gray", "art/hard/rm03.jpg"],
+  ["Из какой страны создательница Ждуна?", "Нидерланды", "Скульптуру придумала нидерландская художница Маргрит ван Бреворт.", ["Германия", "Россия", "Бельгия"], "show", "art/hard/rm04.jpg"],
+  ["Как называлась оригинальная картина с Омской птицей?", "Winged Doom", "Та самая птица — с картины Winged Doom.", ["Red Raven", "Dark Omsk", "Bird of Madness"], "show", "art/hard/rm05.jpg"]]},
+ {n:"Легенды Рунета",q:[
+  ["Какая рыба была рыбой мечты?", "Язь", "«Вот такой язь!»", ["Сом", "Лещ", "Карась"], "show", "art/hard/rm06.jpg"],
+  ["Что Славик просил запилить обратно?", "Дверь", "«Славик, запили мне дверь обратно!»", ["Окно", "Шкаф", "Забор"], "show", "art/hard/rm07.jpg"],
+  ["Продолжите: «Ломай меня…»", "Полностью", "«Ломай меня полностью!»", ["Аккуратно", "Быстрее", "Немножко"], "show", "art/hard/rm08.jpg"],
+  ["Какого цвета НЕ был борщ с капусткой?", "Красного", "Борщ с капусткой, но не красный.", ["Зелёного", "Белого", "Жёлтого"], "show", "art/hard/rm09.jpg"],
+  ["Как звали собаку из видео «Это фиаско, братан»?", "Стив", "Стив, это фиаско, братан.", ["Рекс", "Боб", "Хатико"], "show", "art/hard/rm10.jpg"]]},
  {n:"Лукашенко: мемология",q:[
   ["Какой процент фигурировал в прозвище Лукашенко, ставшем мемом в 2020 году?", "3%", "«Саша 3%» — мем по нерепрезентативным онлайн-опросам 2020 года, а не официальный результат выборов.", ["1%", "5%", "13%"], null, "art/hard/q121.jpg"],
   ["Сколько мешков картошки Лукашенко подарил Путину перед Новым годом в 2018 году?", "Четыре", "Четыре мешка белорусской картошки — новогодний подарок 2018 года. На фото — сбор картошки в 2015-м.", ["Два", "Десять", "Один"], null, "art/hard/q122.jpg"],
@@ -591,7 +604,7 @@ let final=final0,FT='Древняя Грузия';
 const HALL=[...h1,...h2,...h3,...h4,...h5],hpick=l=>l.map(n=>{const c=HALL.find(c=>c.n===n);if(!c)throw Error('Нет темы: '+n);return c});
 const HR=[
  hpick(['«Движуха»','Мемы 2010-х','Реклама, за которую стыдно','Симпсоны','Продолжите фразу Лукашенко','Странные фобии','Культовые видеоигры','Русские реалити-шоу']),
- hpick(['Старый ВКонтакте','Паша Техник','Южный парк','Страны по контуру','Безумные диктаторы','Лукашенко: мемология']),
+ hpick(['Мемы Рунета 2.0','Легенды Рунета','Старый ВКонтакте','Паша Техник','Южный парк','Страны по контуру','Безумные диктаторы','Лукашенко: мемология']),
  hpick(['Алексей Навальный','Беларусь','Штаты США','Динозавры','Угадай фильм по ковру','Странная архитектура','Русский рейв']),
  hpick(['Мода нулевых','Грибы','Секты и культы','Страны по контуру 2.0','Цитаты Лукашенко'])];
 const PACKS=[{r:[r1,r2,r3],f:final0,ft:'Древняя Грузия'},{r:HR,f:hfinal,ft:'MTV'}];
@@ -812,7 +825,7 @@ function startTimer(){stopTimer();const t=$('qa').querySelector('.timer');if(!t)
   tick=setInterval(()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));c.textContent=fmt(s);if(s<=10)c.classList.add('low');if(s<=5&&s>0)beep(440,.08)},1000);
   tmr=setTimeout(()=>{clearInterval(tick);stopMusic();c.textContent='Время!';play('time',buzzer)},T*1000)}
 
-function drawBoard(){cats.forEach(c=>c.q.forEach(q=>{if(c.reveal){new Image().src=q[4];new Image().src=q[5]}else if((q[4]==='blur'||q[4]==='show')&&q[5])new Image().src=q[5]}));
+function drawBoard(){cats.forEach(c=>c.q.forEach(q=>{if(c.reveal){new Image().src=q[4];new Image().src=q[5]}else if((/^(blur|show|gray)$/.test(q[4]))&&q[5])new Image().src=q[5]}));
   const X=S.round===LAST()?(S.strike||[]):[],pick=striking();
   $('board').innerHTML=cats.map((c,ci)=>{const x=X.includes(ci);return (pick&&!x?`<button class="cat pick" data-strike="${ci}" aria-label="Вычеркнуть тему ${esc(c.n)}">${esc(c.n)}</button>`:`<div class="cat ${x?'struck':''}">${esc(c.n)}</div>`)+vals.map((v,r)=>`<button class="cell ${x?'x':''}" data-c="${ci}" data-r="${r}" ${S.used[ci+'-'+r]||x||pick?`disabled aria-label="${x?'Тема вычеркнута':S.used[ci+'-'+r]?'Сыграно':esc(c.n)+', '+v}"`:`aria-label="${esc(c.n)}, ${v}"`}>${v}</button>`).join('')}).join('');
 }
@@ -905,7 +918,7 @@ function showQ(){
   const auc=cur.type==='auc';if(auc)$('qv').textContent=cur.st.join(' / ');
   const who=auc?`<p style="margin:-8px 0 14px;opacity:.85">Ставки: ${S.teams.map((t,i)=>`<b>${esc(t.n)}</b> — ${cur.st[i]}`).join(' · ')}</p>`:cur.team==null?'':`<p style="margin:-8px 0 14px;opacity:.85">Отвечает: <b>${esc(S.teams[cur.team].n)}</b>, на кону ${cur.val}</p>`;
   const mel=S.pack?null:TUNES[q[1]];
-  $('qa').classList.remove('ph');const qi=cats[cur.ci].reveal?`<div class="reveal"><img class="o" src="${q[5]}" alt="Фотография"><img class="b" src="${q[4]}" onload="this.parentNode.classList.add('ok')" alt="Фотография с размытой подсказкой"></div>`:(q[4]==='blur'||q[4]==='show')?(q[5]?`<div class="reveal one${q[4]==='blur'?' bl':''}"><img class="o" src="${q[5]}" onload="this.parentNode.classList.add('ok')" onerror="this.closest('.art').remove()" alt="${q[4]==='blur'?'Размытое фото-подсказка':'Фотография'}"></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
+  $('qa').classList.remove('ph');const qi=cats[cur.ci].reveal?`<div class="reveal"><img class="o" src="${q[5]}" alt="Фотография"><img class="b" src="${q[4]}" onload="this.parentNode.classList.add('ok')" alt="Фотография с размытой подсказкой"></div>`:(/^(blur|show|gray)$/.test(q[4]))?(q[5]?`<div class="reveal one${q[4]==='blur'?' bl':q[4]==='gray'?' gr':''}"><img class="o" src="${q[5]}" onload="this.parentNode.classList.add('ok')" onerror="this.closest('.art').remove()" alt="${q[4]==='blur'?'Размытое фото-подсказка':'Фотография'}"></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
   $('qa').innerHTML=who+(qi?`<div class="art">${qi}</div>`:'')+(mel?`<div class="row" style="justify-content:center;margin:0 0 18px"><button class="big mel" id="melbtn"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Послушать ещё раз</button></div><p id="melnote" hidden style="margin:-8px 0 16px;color:#ffb3bc">Файл с отрывком не найден (${esc(mel.src||'')}). Ведущий, напойте сами!</p>`:'')+`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>auc?`<div class="opt"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></div>`:`<button class="opt" data-o="${i}"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></button>`).join('')}</div>${auc?aucPickers():''}<div id="after"><div class="row"><button class="big close" id="skip">Закрыть</button>${auc?'<button class="big" id="reveal" disabled>Показать ответ</button>':''}</div></div>`;
   show(true);startTimer();
   if(mel){playMel(mel);return}
@@ -940,7 +953,7 @@ function aucUnreveal(){if(cur_a)cur_a.pause();cur.revealed=false;marks={};$('qa'
 const hist=[];function snap(){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();$('undo').disabled=false}
 function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());usePack();save();setRound();drawBoard();drawTeams();show(false);$('undo').disabled=!hist.length}
 // Картинка к ответу: в части 2 — настоящее фото (вместо карточки-подсказки), в части 1 — ART.
-function ansArt(q){if(cats[cur.ci].reveal||q[4]==='blur'||q[4]==='show'){const r=$('qa').querySelector('.reveal');if(r)r.classList.add('done');return ''}
+function ansArt(q){if(cats[cur.ci].reveal||/^(blur|show|gray)$/.test(q[4])){const r=$('qa').querySelector('.reveal');if(r)r.classList.add('done');return ''}
  if(q[5]){$('qa').classList.add('ph');return `<div class="art photo"><img src="${q[5]}" alt="Фото к ответу" onerror="this.closest('.art').remove();document.getElementById('qa').classList.remove('ph')"></div>`}
  const a=ART[cats[cur.ci].n+"|"+q[1]]||ART[q[1]];return a?`<div class="art">${a}</div>`:''}
 function unpick(){$('qa').querySelector('.reveal')?.classList.remove('done');if(cur_a)cur_a.pause();marks={};$('qa').classList.remove('ph');
