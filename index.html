@@ -56,7 +56,7 @@ button,input{font:inherit}button{cursor:pointer}
 <div class="wrap">
 <header class="head">
   <div><img class="logo on" id="logo" src="logo.png" alt="Своя игра" onerror="this.classList.remove('on')"></div>
-  <div class="row" style="align-items:center"><div class="rsw" id="rsw" role="group" aria-label="Тур"><button data-rd="0">Тур 1</button><button data-rd="1">Тур 2</button><button data-rd="2">Финал</button></div><span id="rnd" hidden></span><span class="pktag" id="pktag" hidden>HARD</span><button class="ghost" id="mus" aria-pressed="true">Музыка: вкл</button><button class="ghost" id="tts" aria-pressed="true">Озвучка: вкл</button><button class="ghost" id="undo" disabled title="Вернуть последний засчитанный вопрос и очки">Отменить ход</button><button class="ghost" id="reset">Новая игра</button></div>
+  <div class="row" style="align-items:center"><div class="rsw" id="rsw" role="group" aria-label="Тур"><button data-rd="0">Тур 1</button><button data-rd="1">Тур 2</button><button data-rd="2">Финал</button></div><span id="rnd" hidden></span><span class="pktag" id="pktag" hidden>HARD</span><button class="ghost" id="mus" aria-pressed="true">Музыка: вкл</button><button class="ghost" id="tts" aria-pressed="true">Озвучка: вкл</button><button class="ghost" id="voice" hidden>Голос</button><button class="ghost" id="undo" disabled title="Вернуть последний засчитанный вопрос и очки">Отменить ход</button><button class="ghost" id="reset">Новая игра</button></div>
 </header>
 
 <style>
@@ -542,7 +542,7 @@ const h4=[
 const hfinal=["Как называлась первая песня, клип на которую показали на MTV в 1981 году?", "Video Killed the Radio Star", "Группа The Buggles. Символично: видео убило звезду радио.", ["Thriller", "Money for Nothing", "Take On Me"]];
 let rounds=[r1,r2,r3];let cats=r1,vals=[100,200,300,400,500];const T=120;
 // Блокировка туров: true — тур открывается после прохождения предыдущего, false — все туры открыты.
-const LOCK_ROUNDS=true;
+const LOCK_ROUNDS=false;
 function setRound(){S.reached=LOCK_ROUNDS?Math.max(S.reached??S.round,S.round):LAST();cats=rounds[S.round];vals=[1,2,3,4,5].map(x=>x*100*(S.round+1));$('rnd').textContent=S.round===LAST()?'Финал':`Тур ${S.round+1} из ${rounds.length}`;document.querySelectorAll('#rsw button').forEach(b=>{const r=+b.dataset.rd;b.classList.toggle('on',r===S.round);b.classList.toggle('lock',r>S.reached);b.setAttribute('aria-disabled',r>S.reached);b.title=r>S.reached?'Откроется, когда пройдёте предыдущий тур':''});save()}
 function goRound(n){if(n===S.round||n>(S.reached??S.round))return;S.round=n;S.used={};S.sp=specials(rounds[n].length);S.fin=false;delete S.pending;delete S.strike;delete S.strk;if(n===LAST())startStrike();save();setRound();drawBoard();drawTeams()}
 const LAST=()=>rounds.length-1,NT=()=>S.teams.length,nxt=i=>(i+1)%NT(),MAXP=10;
@@ -784,7 +784,11 @@ function drawTurn(){$('turn').innerHTML=S.fin?'':striking()?`${esc(S.teams[S.tur
 // Озвучка вопросов (голос системы, работает без интернета, если в устройстве есть русский голос).
 let ttsOn=localStorage.getItem('svoya-tts')!=='0',ttsVoice=null;
 const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
-function ttsPick(){if(!TTS)return;const vs=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang));ttsVoice=vs.find(v=>/Milena|Милена|Google|Yuri|Katya/i.test(v.name))||vs[0]||null}
+let ttsVoices=[];
+function vScore(v){const n=v.name;return /Natural|Online|Neural/i.test(n)?50:/Premium/i.test(n)?40:/Enhanced|Улучш/i.test(n)?30:/Google/i.test(n)?20:/Milena|Милена|Yuri|Katya|Svetlana|Dmitry/i.test(n)?10:v.localService===false?5:0}
+function vShort(v){return v?v.name.replace(/^(Microsoft|Google)\s*/i,'').replace(/\s*-\s*Russian.*$/i,'').replace(/\s*\(Russia\)/i,'').replace(/русский/i,'Google').trim():'—'}
+function ttsPick(){if(!TTS)return;ttsVoices=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));let want='';try{want=localStorage.getItem('svoya-voice')||''}catch(_){}ttsVoice=ttsVoices.find(v=>v.name===want)||ttsVoices[0]||null;voiceLabel()}
+function voiceLabel(){const b=$('voice');if(!b)return;b.hidden=!TTS||ttsVoices.length<2;b.textContent='Голос: '+vShort(ttsVoice);b.title='Сменить голос озвучки ('+ttsVoices.length+' русских голосов на этом устройстве)'}
 if(TTS){ttsPick();speechSynthesis.addEventListener?.('voiceschanged',ttsPick)}
 function ttsLabel(){const b=$('tts');if(!b)return;b.hidden=!TTS;b.textContent='Озвучка: '+(ttsOn?'вкл':'выкл');b.setAttribute('aria-pressed',ttsOn)}
 function stopSpeech(){if(TTS)try{speechSynthesis.cancel()}catch(_){}}
@@ -951,6 +955,7 @@ $('players').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==unde
 $('reset').addEventListener('click',reset);
 $('undo').addEventListener('click',undo);
 function musLabel(){const b=$('mus');b.textContent=musOn?'Музыка: вкл':'Музыка: выкл';b.setAttribute('aria-pressed',musOn)}
+$('voice').addEventListener('click',()=>{if(!ttsVoices.length)return;const i=ttsVoices.indexOf(ttsVoice);ttsVoice=ttsVoices[(i+1)%ttsVoices.length];try{localStorage.setItem('svoya-voice',ttsVoice.name)}catch(_){}voiceLabel();if(ttsOn)speak('Здравствуйте! Так звучит этот голос.')});
 $('tts').addEventListener('click',()=>{ttsOn=!ttsOn;try{localStorage.setItem('svoya-tts',ttsOn?'1':'0')}catch(_){}ttsLabel();if(!ttsOn)stopSpeech()});
 $('qt').addEventListener('click',()=>{if(!cur||cur.ci==null||!$('qa').querySelector('.opts'))return;const q=cats[cur.ci].q[cur.r];const was=ttsOn;ttsOn=true;speak(qSpeech(q));ttsOn=was});
 ttsLabel();
@@ -971,19 +976,19 @@ $('sov').addEventListener('change',e=>{if(e.target.id==='lfile'&&e.target.files[
 $('sov').addEventListener('click',e=>{if(e.target.id==='ldel'){try{db&&db.transaction('f','readwrite').objectStore('f').delete(LOGO)}catch(_){}logoCustom=false;setLogo(LOGO_DEF);drawLogoSlot()}});
 logoLoad();
 $('packs').addEventListener('click',e=>{const b=e.target.closest('button[data-pack]');if(!b)return;const k=+b.dataset.pack;if(k===(S.pack||0))return;
- S.pack=k;if(!k&&NT()>2)S.teams=S.teams.slice(0,2);S.teams.forEach((t,i)=>{const m=t.n.match(/^(Команда|Игрок) (\d+)$/);if(m&&+m[2]===i+1)t.n=(k?'Игрок ':'Команда ')+(i+1)});fresh();drawNames();hist.length=0;$('undo').disabled=true;save();setRound();drawBoard();drawTeams();show(false);usePack()});
+ S.pack=k;S.teams.forEach((t,i)=>{const m=t.n.match(/^(Команда|Игрок) (\d+)$/);if(m&&+m[2]===i+1)t.n=(k?'Игрок ':'Команда ')+(i+1)});fresh();drawNames();hist.length=0;$('undo').disabled=true;save();setRound();drawBoard();drawTeams();show(false);usePack()});
 $('start').addEventListener('click',()=>{$('splash').classList.add('off');setTimeout(()=>{if($('splash').classList.contains('off'))$('splash').hidden=true},600)});
 let coinA=0,flipping=false;
 function drawCoin(){const ed=[...Array(13)].map((_,i)=>`<div class="ed" style="transform:translateZ(${i-6}px)"></div>`).join('');
  $('coin').innerHTML=ed+['Орёл','Решка'].map((w,i)=>`<div class="face f${i+1}"><b>${w.toUpperCase()}</b></div>`).join('');
  drawNames()}
-function drawNames(){const many=!!S.pack,n=NT();$('splash').classList.toggle('many',n>4);
+function drawNames(){const many=true,n=NT();$('splash').classList.toggle('many',n>4);
  $('coin').hidden=n>2;if(!flipping)$('flip').textContent=n>2?'Бросить жребий':'Бросить монетку';
  $('tlab').innerHTML=S.teams.map((t,i)=>`<label class="tn">${n>2?'':`<span>${['Орёл','Решка'][i]}</span>`}<span class="tnrow"><input data-ti="${i}" value="${esc(t.n)}" maxlength="24" aria-label="Имя игрока ${i+1}">${many&&n>2?`<button class="tnx" data-rm="${i}" aria-label="Убрать «${esc(t.n)}»">×</button>`:''}</span></label>`).join('')
   +(many&&n<MAXP?`<button class="tnadd" id="addp">+ Игрок</button>`:'')}
 function setPlayers(list){S.teams=list;S.turn=Math.min(S.turn,NT()-1);hist.length=0;$('undo').disabled=true;save();drawNames();drawTeams();$('tres').textContent=''}
 $('tlab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||flipping)return;
- if(b.id==='addp'&&NT()<MAXP){let k=1;while(S.teams.some(t=>t.n.trim()==='Игрок '+k))k++;setPlayers([...S.teams,{n:'Игрок '+k,s:0}]);const ins=$('tlab').querySelectorAll('input');ins[ins.length-1].select();ins[ins.length-1].focus()}
+ if(b.id==='addp'&&NT()<MAXP){const pf=S.pack?'Игрок ':'Команда ';let k=1;while(S.teams.some(t=>t.n.trim()===pf+k))k++;setPlayers([...S.teams,{n:pf+k,s:0}]);const ins=$('tlab').querySelectorAll('input');ins[ins.length-1].select();ins[ins.length-1].focus()}
  else if(b.dataset.rm!==undefined&&NT()>2){setPlayers(S.teams.filter((_,i)=>i!==+b.dataset.rm))}});
 $('tlab').addEventListener('input',e=>{const i=e.target.dataset.ti;if(i!==undefined){S.teams[i].n=e.target.value||'Команда';save();drawTeams()}});
 function ting(){const a=sfx();if(!a)return;const t=a.currentTime+.01;tone(a,2400,t,.5,'triangle',.12);tone(a,3600,t+.02,.35,'sine',.06)}
