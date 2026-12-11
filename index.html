@@ -1034,6 +1034,33 @@ $('qa').addEventListener('click',e=>{if(e.target.closest('#melbtn')&&cur){const 
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on')&&cur&&cur.type!=='fin')show(false)});
 
 load();setRound();drawBoard();drawTeams();drawCoin();
+// Обзор картинок: откройте адрес игры с #foto в конце.
+function showReview(){if(document.getElementById('rv'))return;
+ const st=document.createElement('style');st.textContent=`#rv{position:fixed;inset:0;z-index:9999;overflow:auto;background:#0b1236;color:#e6e9ff;font:16px/1.35 system-ui,sans-serif;padding:16px}
+#rv h1{font:600 34px 'Yanone Kaffeesatz',sans-serif;color:var(--gold);margin:0 0 6px}#rv h2{font:600 28px 'Yanone Kaffeesatz',sans-serif;color:var(--gold);margin:26px 0 8px}
+#rv .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 14px;position:sticky;top:-16px;background:#0b1236;padding:8px 0;z-index:2}#rv .bar button{padding:6px 14px;border:1px solid #fff6;background:transparent;color:#fff;border-radius:6px;font-size:16px}#rv .bar button.on{background:var(--gold);color:#1a0a00}
+#rv table{display:table;border-collapse:collapse;width:100%}#rv tr{display:table-row}#rv td,#rv th{display:table-cell}#rv td:nth-child(3){min-width:260px}#rv td,#rv th{border:1px solid #ffffff22;padding:6px 8px;vertical-align:top;text-align:left}#rv th{background:#16207a;position:sticky;top:36px}
+#rv .th{width:170px;height:110px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0006;border-radius:6px}#rv .th>.art{margin:0;max-width:100%;max-height:100%}#rv .th img,#rv .th svg{max-width:170px!important;max-height:110px!important;width:auto;height:auto;border-radius:4px}
+#rv .need td{background:#5a0f1e55}#rv .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;white-space:nowrap}#rv .ok{background:#1f7a3a}#rv .no{background:#b0213b}#rv .dr{background:#8a5a00}#rv .n{opacity:.6;font-size:13px}
+#rv.only .row:not(.need){display:none}`;document.head.appendChild(st);
+ const box=document.createElement('div');box.id='rv';
+ const th=h=>h?`<div class="th"><div class="art">${h}</div></div>`:'<span class="n">—</span>';
+ const img=src=>src?`<img src="${src}" alt="" loading="lazy">`:'';
+ let html='',need=0,tot=0,n=0;
+ PACKS.forEach((pk,pi)=>{html+=`<h2>${pi?'Часть 2 · HARD':'Часть 1'}</h2><table><tr><th>№</th><th>Тур · тема · цена</th><th>Вопрос</th><th>Ответ</th><th>С вопросом</th><th>После ответа</th><th>Статус</th></tr>`;
+  pk.r.forEach((rd,ri)=>rd.forEach(c=>c.q.forEach((q,qi)=>{n++;tot++;
+   const qa=q[4]?img(q[4]):(pi?'':QART[q[1]]||''),aa=q[5]?img(q[5]):(pi?'':ART[c.n+'|'+q[1]]||ART[q[1]]||'');
+   const photo=!!q[5]||/<img/i.test(aa),draw=!photo&&/<svg/i.test(aa),qph=/<img/i.test(qa);
+   const okk=photo||(pi&&qph);if(!okk)need++;
+   const tag=photo?'<span class="tag ok">фото есть</span>':pi&&qph?'<span class="tag ok">картинка с вопросом</span>':draw?'<span class="tag dr">рисунок — нужно фото</span>':'<span class="tag no">нужно фото</span>';
+   html+=`<tr class="row${okk?'':' need'}"><td>${n}</td><td>${ri===pk.r.length-1?'Финал':'Тур '+(ri+1)} · ${esc(c.n)} · ${(qi+1)*100*(ri+1)}</td><td>${esc(q[0])}</td><td><b>${esc(q[1])}</b></td><td>${th(qa)}</td><td>${th(aa)}</td><td>${tag}</td></tr>`})));
+  html+='</table>'});
+ box.innerHTML=`<h1>Вопросы и картинки</h1><div class="bar"><button class="on" id="rvall">Все (${tot})</button><button id="rvneed">Нужно фото (${need})</button><button id="rvx">Закрыть</button></div>`+html;
+ document.body.appendChild(box);
+ const sw=o=>{box.classList.toggle('only',o);$('rvall').classList.toggle('on',!o);$('rvneed').classList.toggle('on',o)};
+ $('rvall').onclick=()=>sw(false);$('rvneed').onclick=()=>sw(true);$('rvx').onclick=()=>{box.remove();st.remove();history.replaceState(null,'',location.pathname)}}
+if(location.hash==='#foto')showReview();addEventListener('hashchange',()=>{if(location.hash==='#foto')showReview()});
+
 if(/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator){if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
 if(Object.keys(S.used).length===(cats.length-(S.round===LAST()?(S.strike||[]).length:0))*5){if(S.fin||S.round>=LAST())finalStakes();else endRound()}
 }
