@@ -237,8 +237,11 @@ button.cat{background:transparent;border-radius:0;cursor:pointer}
 .splash .big{font-size:32px;padding:10px 40px;min-height:60px}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 #qa.ph>.art{display:none}
+/* Фотоархив: размытая версия поверх оригинала, после ответа плавно исчезает. Пропорции фото сохраняются. */
+.reveal{position:relative;display:inline-block;max-width:100%;vertical-align:top;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px rgb(0 0 0/.45)}.art .reveal img{display:block;max-width:min(100%,80vw);max-height:max(200px,40vh);width:auto;height:auto;border-radius:0;box-shadow:none}.art .reveal .b{position:absolute;max-width:none;max-height:none;inset:0;width:100%;height:100%;transition:opacity 1.6s ease}.art .reveal.done .b{opacity:0}
+@media (prefers-reduced-motion:reduce){.reveal .b{transition:none}}
 .blurph{display:inline-block;vertical-align:top;height:max(140px,24vh);aspect-ratio:16/9;max-width:80vw;overflow:hidden;border-radius:10px;box-shadow:0 10px 24px rgb(0 0 0/.4)}.blurph i{display:block;width:100%;height:100%;background:center/cover no-repeat;filter:blur(18px) saturate(1.2);transform:scale(1.25)}
-.answ{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:16px}.answ .ans{margin:0;width:auto;max-width:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.answ .art{margin:0;justify-self:center}
+.answ{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:16px}.answ:has(>:only-child){grid-template-columns:1fr}.answ .ans{margin:0;width:auto;max-width:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.answ .art{margin:0;justify-self:center}
 .answ .art.photo img{max-height:max(160px,30vh);max-width:100%;border-radius:10px}
 @media (max-width:600px){.answ{grid-template-columns:1fr;justify-items:center}.answ .ans{align-self:stretch}.answ .art.photo img{max-width:100%}}
 .tnrow{display:flex;gap:6px;align-items:center}
@@ -545,6 +548,12 @@ const h4=[
   ["Закончите фразу из «МК» 2005 года: «В детстве я рос среди животных и…»", "растений", "Из интервью «Московскому комсомольцу» 2005 года.", ["людей", "тракторов", "коров"], "art/hard/q120.jpg", null]]}
 ];
 const h5=[
+ {n:"«Движуха»",reveal:true,q:[
+  ["Что находится под ногами Марины?", "Моноколесо", "Марина подтягивается, стоя на моноколесе.", ["Гироскутер", "Велотренажёр", "Скейтборд"], "art/hard/fa1b.jpg", "art/hard/fa1.jpg"],
+  ["Кого обнимает Марина на фотографии?", "Джорджия", "Это собака Джорджия.", ["Кайф", "Даня", "Настя"], "art/hard/fa2b.jpg", "art/hard/fa2.jpg"],
+  ["Что изображено на фотографии?", "Видеокамера", "Видеокамера с монитором на штативе.", ["Проектор", "Телескоп", "3D-сканер"], "art/hard/fa3b.jpg", "art/hard/fa3.jpg"],
+  ["Что едят Марина и Даня?", "Доширак", "Классика — доширак.", ["Удон", "Фунчоза", "Спагетти"], "art/hard/fa4b.jpg", "art/hard/fa4.jpg"],
+  ["Кто изображён на фотографии?", "Ваня", "Это Ваня.", ["Стас", "Даня", "Марк"], "art/hard/fa5b.jpg", "art/hard/fa5.jpg"]]},
  {n:"Продолжите фразу Лукашенко",q:[
   ["Продолжите фразу Лукашенко: «Ну зачем есть мясо с картошкой… ну съешь ты её с селёдкой, с рыбой… ну зачем ты на ночь вместе с этой бульбой…»", "жрёшь мясо и ложишься спать", "Совет президента о правильном питании: картошку — с рыбой, а не с мясом на ночь.", ["пьёшь водку до утра", "ешь сало без хлеба", "сидишь в телефоне"], null, null],
   ["Продолжите фразу Лукашенко: «Если ты сморкаешься, извини меня, кашляешь и харкаешь…»", "так не выходи на улицу и не трави других", "Совет Лукашенко во время пандемии 2020 года.", ["так иди в поле работать", "так сиди дома и лечись водкой", "так надень маску и молчи"], null, null],
@@ -580,7 +589,7 @@ let final=final0,FT='Древняя Грузия';
 // HARD: темы разложены по сложности — Тур 1 полегче, Тур 2 средне, Тур 3 сложно, Финал очень сложно.
 const HALL=[...h1,...h2,...h3,...h4,...h5],hpick=l=>l.map(n=>{const c=HALL.find(c=>c.n===n);if(!c)throw Error('Нет темы: '+n);return c});
 const HR=[
- hpick(['Мемы 2010-х','Реклама, за которую стыдно','Симпсоны','Продолжите фразу Лукашенко','Странные фобии','Культовые видеоигры','Русские реалити-шоу']),
+ hpick(['«Движуха»','Мемы 2010-х','Реклама, за которую стыдно','Симпсоны','Продолжите фразу Лукашенко','Странные фобии','Культовые видеоигры','Русские реалити-шоу']),
  hpick(['Старый ВКонтакте','Паша Техник','Южный парк','Страны по контуру','Безумные диктаторы','Лукашенко: мемология']),
  hpick(['Алексей Навальный','Беларусь','Штаты США','Динозавры','Угадай фильм по ковру','Странная архитектура','Русский рейв']),
  hpick(['Мода нулевых','Капитализм','Грибы','Секты и культы','Страны по контуру 2.0','Цитаты Лукашенко'])];
@@ -895,7 +904,7 @@ function showQ(){
   const auc=cur.type==='auc';if(auc)$('qv').textContent=cur.st.join(' / ');
   const who=auc?`<p style="margin:-8px 0 14px;opacity:.85">Ставки: ${S.teams.map((t,i)=>`<b>${esc(t.n)}</b> — ${cur.st[i]}`).join(' · ')}</p>`:cur.team==null?'':`<p style="margin:-8px 0 14px;opacity:.85">Отвечает: <b>${esc(S.teams[cur.team].n)}</b>, на кону ${cur.val}</p>`;
   const mel=S.pack?null:TUNES[q[1]];
-  $('qa').classList.remove('ph');const qi=q[4]==='blur'?(q[5]?`<div class="blurph" role="img" aria-label="Размытое фото-подсказка"><i style="background-image:url('${q[5]}')"></i></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
+  $('qa').classList.remove('ph');const qi=cats[cur.ci].reveal?`<div class="reveal"><img class="o" src="${q[5]}" alt="Фотография"><img class="b" src="${q[4]}" alt="Фотография с размытой подсказкой"></div>`:q[4]==='blur'?(q[5]?`<div class="blurph" role="img" aria-label="Размытое фото-подсказка"><i style="background-image:url('${q[5]}')"></i></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
   $('qa').innerHTML=who+(qi?`<div class="art">${qi}</div>`:'')+(mel?`<div class="row" style="justify-content:center;margin:0 0 18px"><button class="big mel" id="melbtn"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Послушать ещё раз</button></div><p id="melnote" hidden style="margin:-8px 0 16px;color:#ffb3bc">Файл с отрывком не найден (${esc(mel.src||'')}). Ведущий, напойте сами!</p>`:'')+`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>auc?`<div class="opt"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></div>`:`<button class="opt" data-o="${i}"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></button>`).join('')}</div>${auc?aucPickers():''}<div id="after"><div class="row"><button class="big close" id="skip">Закрыть</button>${auc?'<button class="big" id="reveal" disabled>Показать ответ</button>':''}</div></div>`;
   show(true);startTimer();
   if(mel){playMel(mel);return}
@@ -903,7 +912,7 @@ function showQ(){
 }
 function pickOpt(n){stopMel();stopSpeech();
   stopTimer();$('qa').querySelector('.timer')?.classList.remove('run');
-  $('qa').querySelector(':scope>.art')?.remove();
+  {const a=$('qa').querySelector(':scope>.art');if(a&&!a.querySelector('.reveal'))a.remove()}
   const q=cats[cur.ci].q[cur.r],ok=cur.opts[n].k;if(!phrase(PHA,q[1]))(ok?fanfare:wahwah)();
   $('qa').querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;b.classList.add(cur.opts[i].k?'ok':i===n?'no':'dim')});
   const team=cur.team!=null?cur.team:S.turn;cur.ansTeam=team;
@@ -915,7 +924,7 @@ function pickOpt(n){stopMel();stopSpeech();
 // Аукцион: обе команды выбирают вариант, потом ведущий показывает ответ.
 function aucPickers(){return `<div class="pick2">${S.teams.map((t,i)=>`<div class="prow"><b>${esc(t.n)}</b><span class="pk">${cur.opts.map((_,k)=>`<button class="pb ${cur.pick[i]===k?'sel':''}" data-pt="${i}" data-pk="${k}" aria-label="${esc(t.n)}: вариант ${'АБВГ'[k]}">${'АБВГ'[k]}</button>`).join('')}</span><em>${cur.pick[i]==null?'ещё не выбрали':'выбор сделан'}</em></div>`).join('')}</div>`}
 function aucPick(i,k){if(cur.revealed)return;cur.pick[i]=cur.pick[i]===k?null:k;const box=$('qa').querySelector('.pick2');box.outerHTML=aucPickers();$('reveal').disabled=cur.pick.some(x=>x==null)}
-function aucReveal(){if(cur.pick.some(x=>x==null))return;stopSpeech();stopMel();stopTimer();$('qa').querySelector('.timer')?.classList.remove('run');$('qa').querySelector(':scope>.art')?.remove();
+function aucReveal(){if(cur.pick.some(x=>x==null))return;stopSpeech();stopMel();stopTimer();$('qa').querySelector('.timer')?.classList.remove('run');{const a=$('qa').querySelector(':scope>.art');if(a&&!a.querySelector('.reveal'))a.remove()}
   cur.revealed=true;const q=cats[cur.ci].q[cur.r];marks={};
   cur.pick.forEach((k,i)=>{marks[i]=cur.opts[k].k?1:-1});
   const any=Object.values(marks).some(m=>m>0);if(!phrase(PHA,q[1]))(any?fanfare:wahwah)();
@@ -930,9 +939,10 @@ function aucUnreveal(){if(cur_a)cur_a.pause();cur.revealed=false;marks={};$('qa'
 const hist=[];function snap(){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();$('undo').disabled=false}
 function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());usePack();save();setRound();drawBoard();drawTeams();show(false);$('undo').disabled=!hist.length}
 // Картинка к ответу: в части 2 — настоящее фото (вместо карточки-подсказки), в части 1 — ART.
-function ansArt(q){if(q[5]){$('qa').classList.add('ph');return `<div class="art photo"><img src="${q[5]}" alt="Фото к ответу" onerror="this.closest('.art').remove();document.getElementById('qa').classList.remove('ph')"></div>`}
+function ansArt(q){if(cats[cur.ci].reveal){const r=$('qa').querySelector('.reveal');if(r)r.classList.add('done');return ''}
+ if(q[5]){$('qa').classList.add('ph');return `<div class="art photo"><img src="${q[5]}" alt="Фото к ответу" onerror="this.closest('.art').remove();document.getElementById('qa').classList.remove('ph')"></div>`}
  const a=ART[cats[cur.ci].n+"|"+q[1]]||ART[q[1]];return a?`<div class="art">${a}</div>`:''}
-function unpick(){if(cur_a)cur_a.pause();marks={};$('qa').classList.remove('ph');
+function unpick(){$('qa').querySelector('.reveal')?.classList.remove('done');if(cur_a)cur_a.pause();marks={};$('qa').classList.remove('ph');
   $('qa').querySelectorAll('.opt').forEach(b=>{b.disabled=false;b.classList.remove('ok','no','dim')});
   $('after').innerHTML='<div class="row"><button class="big close" id="skip">Закрыть</button></div>'}
 function done(){
