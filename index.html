@@ -109,10 +109,10 @@ button.cat{background:transparent;border-radius:0;cursor:pointer}
 .ov.on{display:grid}
 .q{width:min(900px,100%);max-height:calc(100dvh - 28px);overflow:auto;background:linear-gradient(180deg,var(--blue2),var(--blue) 60%,#0a1680);color:#fff;padding:clamp(20px,4vw,44px);border:6px solid #05061a;outline:1px solid var(--line);outline-offset:-8px;border-radius:8px;box-shadow:0 0 0 1px rgb(120 150 255/.45),0 0 80px rgb(60 90 255/.4),0 30px 70px rgb(0 0 0/.7);animation:zoom .3s ease-out}
 @keyframes zoom{from{transform:scale(.88);opacity:0}}
-.q .meta{display:flex;justify-content:space-between;gap:10px;font:400 22px 'Yanone Kaffeesatz',sans-serif;color:#cdd6ff}
+.q .meta{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:baseline;gap:10px;font:400 22px 'Yanone Kaffeesatz',sans-serif;color:#cdd6ff}
 .clock{color:#fff;font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
 .clock.low{color:var(--pom)}
-.q .meta b{color:var(--gold);font-size:30px;font-weight:600}
+.q .meta b{text-align:right;color:var(--gold);font-size:30px;font-weight:600}
 .q h2{font:400 clamp(28px,4.4vw,46px)/1.12 'Yanone Kaffeesatz',sans-serif;color:var(--gold);text-align:center;margin:14px 0 22px;text-shadow:0 2px 0 #050a40}
 .q h2.long{font:400 clamp(21px,2.5vw,31px)/1.16 'Yanone Kaffeesatz',sans-serif;margin:10px 0 16px}
 .q p{text-align:center}
@@ -156,7 +156,7 @@ button.cat{background:transparent;border-radius:0;cursor:pointer}
 .pb.ok{background:#1f8a4c;border-color:#4fd08a;color:#fff;box-shadow:none}.pb.no{background:#b52238;border-color:#ff5a6c;color:#fff;box-shadow:none}
 .pb:disabled{cursor:default}
 .auc .tab:focus-visible,.auc .big:focus-visible,.auc input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.close{background:transparent;border:2px solid rgb(255 255 255/.4);color:#fff}
+.close{padding-left:1.6em;padding-right:1.6em;min-width:7.5em;background:transparent;border:2px solid rgb(255 255 255/.4);color:#fff}
 .q .row{justify-content:center}
 .who{display:grid;gap:8px;margin-bottom:14px;max-width:520px;margin-inline:auto}
 .who div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -233,9 +233,9 @@ button.cat{background:transparent;border-radius:0;cursor:pointer}
 .splash .big{font-size:32px;padding:10px 40px;min-height:60px}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 #qa.ph>.art{display:none}
-.answ{display:flex;gap:16px;align-items:flex-start;margin-bottom:16px}.answ .ans{flex:1;margin:0}.answ .art{margin:0;flex:none}
-.answ .art.photo img{max-height:max(160px,30vh);max-width:min(42vw,520px);border-radius:10px}
-@media (max-width:600px){.answ{flex-direction:column;align-items:center}.answ .ans{align-self:stretch}.answ .art.photo img{max-width:100%}}
+.answ{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:16px}.answ .ans{margin:0;width:auto;max-width:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.answ .art{margin:0;justify-self:center}
+.answ .art.photo img{max-height:max(160px,30vh);max-width:100%;border-radius:10px}
+@media (max-width:600px){.answ{grid-template-columns:1fr;justify-items:center}.answ .ans{align-self:stretch}.answ .art.photo img{max-width:100%}}
 .tnrow{display:flex;gap:6px;align-items:center}
 .tnx{width:clamp(40px,5vh,90px);height:clamp(40px,5vh,90px);border-radius:50%;border:2px solid rgb(255 215 106/.5);background:transparent;color:#ffb3bc;font:600 clamp(24px,3.4vh,60px)/1 sans-serif}
 .tnadd{align-self:end;height:clamp(52px,6.4vh,140px);padding:0 1em;border-radius:clamp(12px,1.4vh,28px);border:2px dashed rgb(255 215 106/.6);background:transparent;color:var(--gold);font:600 clamp(22px,3vh,64px) 'Yanone Kaffeesatz',sans-serif}
@@ -539,6 +539,20 @@ const h4=[
   ["Закончите приписываемую Лукашенко фразу: «Я люблю играть в хоккей…»", "сам против себя", "Фраза из газетного интервью, часто цитируется в шутку.", ["с президентами", "по пятницам", "без вратаря"], "art/hard/q119.jpg", null],
   ["Закончите фразу из «МК» 2005 года: «В детстве я рос среди животных и…»", "растений", "Из интервью «Московскому комсомольцу» 2005 года.", ["людей", "тракторов", "коров"], "art/hard/q120.jpg", null]]}
 ];
+const h5=[
+ {n:"Лукашенко: мемология",q:[
+  ["Какой процент фигурировал в прозвище Лукашенко, ставшем мемом в 2020 году?", "3%", "«Саша 3%» — мем по нерепрезентативным онлайн-опросам 2020 года, а не официальный результат выборов.", ["1%", "5%", "13%"], null, "art/hard/q121.jpg"],
+  ["Сколько мешков картошки Лукашенко подарил Путину перед Новым годом в 2018 году?", "Четыре", "Четыре мешка белорусской картошки — новогодний подарок 2018 года. На фото — сбор картошки в 2015-м.", ["Два", "Десять", "Один"], null, "art/hard/q122.jpg"],
+  ["Какой предмет домашнего обихода стал символом протестного мема «Стоп таракан!»?", "Тапок", "Тапок — чтобы прихлопнуть «таракана»: символ протестов в Беларуси 2020 года.", ["Веник", "Сковородка", "Мухобойка"], null, "art/hard/q123.jpg"],
+  ["Во время хоккейного интервью в 2020 году с каким бытовым прибором Лукашенко сравнил ледовую арену?", "С холодильником", "Ледовая арена, по его словам, — это холодильник, где вирус не выживает.", ["С пылесосом", "С телевизором", "С микроволновкой"], null, "art/hard/q124.jpg"],
+  ["Как назывался белорусский сатирический проект, название которого отсылало к самой узнаваемой детали внешности Лукашенко?", "«Усы Лукашенко»", "Самая узнаваемая деталь — усы.", ["«Чуб Лукашенко»", "«Лысина Лукашенко»", "«Брови Лукашенко»"], null, "art/hard/q125.jpg"]]},
+ {n:"Страны по контуру 2.0",q:[
+  ["Какой стране принадлежит этот контур?", "Португалия", "Материковая Португалия без островов.", ["Испания", "Чили", "Греция"], "art/hard/q126.png", null],
+  ["Какой стране принадлежит этот контур?", "Вьетнам", "Узкая S-образная страна в Юго-Восточной Азии.", ["Лаос", "Камбоджа", "Чили"], "art/hard/q127.png", null],
+  ["Какой стране принадлежит этот контур?", "Хорватия", "Характерная «подкова» вдоль Адриатики.", ["Словения", "Босния и Герцеговина", "Сербия"], "art/hard/q128.png", null],
+  ["Какой стране принадлежит этот контур?", "Румыния", "Страна на Чёрном море, внутри — дуга Карпат.", ["Болгария", "Молдова", "Венгрия"], "art/hard/q129.png", null],
+  ["Какой стране принадлежит этот контур?", "Албания", "Небольшая страна на Балканах, у Адриатики.", ["Северная Македония", "Черногория", "Греция"], "art/hard/q130.png", null]]}
+];
 const hfinal=["Как называлась первая песня, клип на которую показали на MTV в 1981 году?", "Video Killed the Radio Star", "Группа The Buggles. Символично: видео убило звезду радио.", ["Thriller", "Money for Nothing", "Take On Me"]];
 let rounds=[r1,r2,r3];let cats=r1,vals=[100,200,300,400,500];const T=120;
 // Блокировка туров: true — тур открывается после прохождения предыдущего, false — все туры открыты.
@@ -552,7 +566,7 @@ const striking=()=>S.round===LAST()&&S.strk!=null&&S.strk<strikeN();
 function strikeTopic(ci){if(!striking())return;if(ci!=null&&(S.strike.includes(ci)||cats.length-S.strike.length<=1))return;snap();if(ci!=null)S.strike.push(ci);S.strk++;S.turn=nxt(S.turn);if(S.strk>=strikeN()){S.turn=S.strk0;S.sp=specials(cats.length,S.strike)}save();drawBoard();drawTeams()}
 const final0=['Какой город был столицей древнего Иберийского царства, пока столицу не перенесли в Тбилиси?','Мцхета','Древняя столица Иберии, там же стоит собор Светицховели.',['Кутаиси','Уплисцихе','Вани']];
 let final=final0,FT='Древняя Грузия';
-const PACKS=[{r:[r1,r2,r3],f:final0,ft:'Древняя Грузия'},{r:[h1,h2,h3,h4],f:hfinal,ft:'MTV'}];
+const PACKS=[{r:[r1,r2,r3],f:final0,ft:'Древняя Грузия'},{r:[h1,h2,h3,h5,h4],f:hfinal,ft:'MTV'}];
 function usePack(){const p=PACKS[S.pack||0]||PACKS[0];rounds=p.r;final=p.f;FT=p.ft;cats=rounds[S.round||0];
  document.querySelectorAll('#packs button').forEach(b=>{const on=+b.dataset.pack===(S.pack||0);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  const t=document.getElementById('pktag');if(t)t.hidden=!S.pack;
@@ -567,7 +581,7 @@ function fresh(){
 function specials(nc,ex=[]){
   // Кот в мешке и Аукцион — только на трёх самых дорогих вопросах темы, в разных темах.
   const sh=a=>a.sort(()=>Math.random()-.5),cs=sh([...Array(nc).keys()].filter(i=>!ex.includes(i))),sp={};
-  ['cat','cat','auc'].forEach((t,i)=>{sp[cs[i]+'-'+(2+Math.floor(Math.random()*3))]=t});
+  (cs.length>2?['cat','cat','auc']:['cat','auc'].slice(0,cs.length)).forEach((t,i)=>{sp[cs[i]+'-'+(2+Math.floor(Math.random()*3))]=t});
   const rest=[];for(let c=0;c<nc;c++)if(!ex.includes(c))for(let r=0;r<5;r++)if(!sp[c+'-'+r])rest.push(c+'-'+r);
   sp[sh(rest)[0]]='safe';return sp}
 function save(){try{localStorage.setItem('svoya-3t',JSON.stringify(S))}catch(_){}}
@@ -788,16 +802,31 @@ let ttsVoices=[];
 function vScore(v){const n=v.name;return (/Dmitry|Дмитрий/i.test(n)?5:0)+(/Natural|Online|Neural/i.test(n)?50:/Premium/i.test(n)?40:/Enhanced|Улучш/i.test(n)?30:/Google/i.test(n)?20:/Milena|Милена|Yuri|Katya|Svetlana|Dmitry/i.test(n)?10:v.localService===false?5:0)}
 function vShort(v){return v?v.name.replace(/^(Microsoft|Google)\s*/i,'').replace(/\s*-\s*Russian.*$/i,'').replace(/\s*\(Russia\)/i,'').replace(/русский/i,'Google').trim():'—'}
 function ttsPick(){if(!TTS)return;ttsVoices=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));let want='';try{want=localStorage.getItem('svoya-voice')||''}catch(_){}ttsVoice=ttsVoices.find(v=>v.name===want)||ttsVoices[0]||null;voiceLabel()}
-function voiceLabel(){const b=$('voice');if(!b)return;b.hidden=!TTS||ttsVoices.length<2;b.textContent='Голос: '+vShort(ttsVoice);b.title='Сменить голос озвучки ('+ttsVoices.length+' русских голосов на этом устройстве)'}
+function voiceLabel(){const b=$('voice');if(!b)return;b.hidden=!TTS||ttsVoices.length<2||TTSH.size>0;b.textContent='Голос: '+vShort(ttsVoice);b.title='Сменить голос озвучки ('+ttsVoices.length+' русских голосов на этом устройстве)'}
 if(TTS){ttsPick();speechSynthesis.addEventListener?.('voiceschanged',ttsPick)}
 function ttsLabel(){const b=$('tts');if(!b)return;b.hidden=!TTS;b.textContent='Озвучка: '+(ttsOn?'вкл':'выкл');b.setAttribute('aria-pressed',ttsOn)}
-function stopSpeech(){if(TTS)try{speechSynthesis.cancel()}catch(_){}}
+// Записанная озвучка (голос Dmitry): audio/tts/<хеш текста>.mp3; список хешей ниже генерирует tts_build.py.
+const TTSH=new Set(/*TTSH*/''/*/TTSH*/.split(',').filter(Boolean));
+const tHash=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+let ttsA=null,ttsQ=null;
+function stopSpeech(){ttsQ=null;if(ttsA)try{ttsA.pause()}catch(_){}if(TTS)try{speechSynthesis.cancel()}catch(_){}}
 function speak(text,after){let done=false;const fin=()=>{if(done)return;done=true;after&&after()};
- if(!TTS||!ttsOn||!text){fin();return}
- try{stopSpeech();const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';if(ttsVoice)u.voice=ttsVoice;u.rate=1;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+ const parts=(Array.isArray(text)?text:[text]).map(x=>String(x||'').trim()).filter(Boolean);
+ if(!ttsOn||!parts.length){fin();return}
+ stopSpeech();
+ if(parts.every(p=>TTSH.has(tHash(p)))){
+  if(!ttsA)ttsA=new Audio();const q={i:0};ttsQ=q;
+  const bad=()=>{if(ttsQ!==q)return;ttsQ=null;sysSpeak(parts.slice(Math.max(0,q.i-1)).join(' '),fin)};
+  const next=()=>{if(ttsQ!==q)return;if(q.i>=parts.length){ttsQ=null;fin();return}ttsA.src='audio/tts/'+tHash(parts[q.i++])+'.mp3';const pr=ttsA.play();pr&&pr.catch(bad)};
+  ttsA.onended=next;ttsA.onerror=bad;next();setTimeout(fin,parts.join(' ').length*110+8000);return}
+ sysSpeak(parts.join(' '),fin)}
+function sysSpeak(text,fin){
+ if(!TTS){fin();return}
+ try{const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';if(ttsVoice)u.voice=ttsVoice;u.rate=1;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
   setTimeout(fin,Math.max(4000,text.length*95))}catch(_){fin()}}
 const endDot=t=>/[.!?…]$/.test(t.trim())?t.trim():t.trim()+'.';
-function qSpeech(q){const o=cur&&cur.opts||[];return endDot(q[0])+(o.length?' Варианты: '+o.map((x,i)=>'АБВГ'[i]+' — '+x.t).join('. ')+'.':'')}
+const optSpeech=o=>o.length?['Варианты:',...o.flatMap((x,i)=>['АБВГ'[i]+'.',endDot(x.t)])]:[];
+function qSpeech(q){return [endDot(q[0]),...optSpeech(cur&&cur.opts||[])]}
 function show(on){$('ov').classList.toggle('on',on);if(!on){stopSpeech();stopMel();stopTimer();cur=null;$('clock').textContent='';if(cur_a)cur_a.pause()}}
 
 function openCell(ci,r){
@@ -903,7 +932,7 @@ function finalQ(){
   <p>Каждая команда пишет ответ на бумажке. Когда выйдут 2 минуты, отметьте, кто угадал.</p>
   <div class="who">${S.teams.map((t,i)=>`<div><em>${esc(t.n)}: ставка ${cur.st[i]}</em><button class="pm p" data-f="${i}" data-k="1">Верно</button><button class="pm m" data-f="${i}" data-k="-1">Неверно</button></div>`).join('')}</div>
   <div class="row"><button class="big" id="fdone">Подвести итоги</button></div>`;
-  marks={};startTimer();speak(endDot(final[0])+' Варианты: '+cur.opts.map((x,i)=>'АБВГ'[i]+' — '+x.t).join('. ')+'.');
+  marks={};startTimer();speak([endDot(final[0]),...optSpeech(cur.opts)]);
 }
 function finalDone(){
   snap();
