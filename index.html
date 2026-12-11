@@ -581,7 +581,7 @@ let final=final0,FT='Древняя Грузия';
 const HALL=[...h1,...h2,...h3,...h4,...h5],hpick=l=>l.map(n=>{const c=HALL.find(c=>c.n===n);if(!c)throw Error('Нет темы: '+n);return c});
 const HR=[
  hpick(['Мемы 2010-х','Реклама, за которую стыдно','Симпсоны','Продолжите фразу Лукашенко','Странные фобии','Культовые видеоигры','Русские реалити-шоу']),
- hpick(['Старый ВКонтакте','Паша Техник','Южный парк','Город или диагноз?','Страны по контуру','Безумные диктаторы','Лукашенко: мемология']),
+ hpick(['Старый ВКонтакте','Паша Техник','Южный парк','Страны по контуру','Безумные диктаторы','Лукашенко: мемология']),
  hpick(['Алексей Навальный','Беларусь','Штаты США','Динозавры','Угадай фильм по ковру','Странная архитектура','Русский рейв']),
  hpick(['Мода нулевых','Капитализм','Грибы','Секты и культы','Страны по контуру 2.0','Цитаты Лукашенко'])];
 const PACKS=[{r:[r1,r2,r3],f:final0,ft:'Древняя Грузия'},{r:HR,f:hfinal,ft:'MTV'}];
@@ -821,14 +821,13 @@ const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 let ttsVoices=[],neuOn=true;
 function vScore(v){const n=v.name;return (/Dmitry|Дмитрий/i.test(n)?5:0)+(/Natural|Online|Neural/i.test(n)?50:/Premium/i.test(n)?40:/Enhanced|Улучш/i.test(n)?30:/Google/i.test(n)?20:/Milena|Милена|Yuri|Katya|Svetlana|Dmitry/i.test(n)?10:v.localService===false?5:0)}
 function vShort(v){return v?v.name.replace(/^(Microsoft|Google)\s*/i,'').replace(/\s*-\s*Russian.*$/i,'').replace(/\s*\(Russia\)/i,'').replace(/русский/i,'Google').trim():'—'}
-// Голоса на выбор: нейроголос «Дмитрий» и, если есть на устройстве (iPhone, iPad, Mac), «Милена».
-// Остальные голоса устройства (Google и т.п.) не предлагаются — только запасной вариант, если нейроголос не загрузился.
+// Голос — «Милена» (есть на iPhone, iPad и Mac). Где её нет, читает нейроголос «Дмитрий» из папки tts/.
+// Остальные голоса устройства (Google и т.п.) — только если не загрузился и он.
 let sysAll=[];
-function ttsPick(){let want='';try{want=localStorage.getItem('svoya-voice')||''}catch(_){}
- sysAll=TTS?speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a)):[];
- ttsVoices=sysAll.filter(v=>/Milena|Милена/i.test(v.name)).sort((a,b)=>/Enhanced|Premium|Улучш/i.test(b.name)-/Enhanced|Premium|Улучш/i.test(a.name)).slice(0,1);
- const sys=ttsVoices.find(v=>v.name===want);neuOn=!sys&&!neuFail;ttsVoice=sys||ttsVoices[0]||sysAll[0]||null;voiceLabel()}
-function voiceLabel(){const b=$('voice');if(!b)return;const n=ttsVoices.length+(neuFail?0:1);b.hidden=n<2;
+function ttsPick(){sysAll=TTS?speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a)):[];
+ const mil=sysAll.filter(v=>/Milena|Милена/i.test(v.name)).sort((a,b)=>/Enhanced|Premium|Улучш/i.test(b.name)-/Enhanced|Premium|Улучш/i.test(a.name));
+ ttsVoices=mil.slice(0,1);neuOn=!mil.length&&!neuFail;ttsVoice=mil[0]||sysAll[0]||null;voiceLabel()}
+function voiceLabel(){const b=$('voice');if(!b)return;b.hidden=true;return;
  b.textContent='Голос: '+(neuOn?'Дмитрий'+(NEU?'':' (загрузка…)'):(ttsVoice?'Милена':'—'));b.title='Сменить голос озвучки'}
 if(TTS)speechSynthesis.addEventListener?.('voiceschanged',ttsPick);
 function ttsLabel(){const b=$('tts');if(!b)return;b.hidden=false;b.textContent='Озвучка: '+(ttsOn?'вкл':'выкл');b.setAttribute('aria-pressed',ttsOn)}
@@ -861,7 +860,7 @@ function sysSpeak(text,fin){
  try{const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';if(ttsVoice)u.voice=ttsVoice;u.rate=.9;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
   setTimeout(fin,Math.max(4000,text.length*95))}catch(_){fin()}}
 ttsPick();
-if(ttsOn&&neuOn)setTimeout(neuLoad,1500);
+setTimeout(()=>{if(ttsOn&&neuOn)neuLoad()},3000);
 const endDot=t=>/[.!?…]$/.test(t.trim())?t.trim():t.trim()+'.';
 // Варианты читаются как «Вариант А — …, вариант Бэ — …» (буквы написаны так, как их произносят).
 const optSpeech=o=>o.map((x,i)=>'Вариант '+['А','Бэ','Вэ','Гэ'][i]+'. '+endDot(x.t));
