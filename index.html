@@ -577,7 +577,14 @@ const striking=()=>S.round===LAST()&&S.strk!=null&&S.strk<strikeN();
 function strikeTopic(ci){if(!striking())return;if(ci!=null&&(S.strike.includes(ci)||cats.length-S.strike.length<=1))return;snap();if(ci!=null)S.strike.push(ci);S.strk++;S.turn=nxt(S.turn);if(S.strk>=strikeN()){S.turn=S.strk0;S.sp=specials(cats.length,S.strike)}save();drawBoard();drawTeams()}
 const final0=['Какой город был столицей древнего Иберийского царства, пока столицу не перенесли в Тбилиси?','Мцхета','Древняя столица Иберии, там же стоит собор Светицховели.',['Кутаиси','Уплисцихе','Вани']];
 let final=final0,FT='Древняя Грузия';
-const PACKS=[{r:[r1,r2,r3],f:final0,ft:'Древняя Грузия'},{r:[h1,h2,h3,h5,h4],f:hfinal,ft:'MTV'}];
+// HARD: темы разложены по сложности — Тур 1 полегче, Тур 2 средне, Тур 3 сложно, Финал очень сложно.
+const HALL=[...h1,...h2,...h3,...h4,...h5],hpick=l=>l.map(n=>{const c=HALL.find(c=>c.n===n);if(!c)throw Error('Нет темы: '+n);return c});
+const HR=[
+ hpick(['Мемы 2010-х','Реклама, за которую стыдно','Симпсоны','Продолжите фразу Лукашенко','Странные фобии','Культовые видеоигры','Русские реалити-шоу']),
+ hpick(['Старый ВКонтакте','Паша Техник','Южный парк','Город или диагноз?','Страны по контуру 2.0','Безумные диктаторы','Лукашенко: мемология']),
+ hpick(['Алексей Навальный','Беларусь','Штаты США','Динозавры','Угадай фильм по ковру','Странная архитектура','Русский рейв']),
+ hpick(['Мода нулевых','Капитализм','Грибы','Секты и культы','Страны по контуру','Цитаты Лукашенко'])];
+const PACKS=[{r:[r1,r2,r3],f:final0,ft:'Древняя Грузия'},{r:HR,f:hfinal,ft:'MTV'}];
 function usePack(){const p=PACKS[S.pack||0]||PACKS[0];rounds=p.r;final=p.f;FT=p.ft;cats=rounds[S.round||0];
  document.querySelectorAll('#packs button').forEach(b=>{const on=+b.dataset.pack===(S.pack||0);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  const t=document.getElementById('pktag');if(t)t.hidden=!S.pack;
