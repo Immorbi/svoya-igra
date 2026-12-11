@@ -238,7 +238,7 @@ button.cat{background:transparent;border-radius:0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 #qa.ph>.art{display:none}
 /* Фотоархив: размытая версия поверх оригинала, после ответа плавно исчезает. Пропорции фото сохраняются. */
-.reveal{position:relative;display:inline-block;max-width:100%;vertical-align:top;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px rgb(0 0 0/.45)}.art .reveal img{display:block;max-width:min(100%,80vw);max-height:max(200px,40vh);width:auto;height:auto;border-radius:0;box-shadow:none}.art .reveal .b{position:absolute;max-width:none;max-height:none;inset:0;width:100%;height:100%;transition:opacity 1.6s ease}.art .reveal.done .b{opacity:0}
+.reveal{position:relative;display:inline-block;max-width:100%;vertical-align:top;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px rgb(0 0 0/.45)}.art .reveal img{display:block;max-width:min(100%,80vw);max-height:max(200px,40vh);width:auto;height:auto;border-radius:0;box-shadow:none}.art .reveal .b{position:absolute;max-width:none;max-height:none;inset:0;width:100%;height:100%;transition:opacity 1.6s ease}.art .reveal.done .b{opacity:0}.art .reveal:not(.ok){visibility:hidden}
 @media (prefers-reduced-motion:reduce){.reveal .b{transition:none}}
 .blurph{display:inline-block;vertical-align:top;height:max(140px,24vh);aspect-ratio:16/9;max-width:80vw;overflow:hidden;border-radius:10px;box-shadow:0 10px 24px rgb(0 0 0/.4)}.blurph i{display:block;width:100%;height:100%;background:center/cover no-repeat;filter:blur(18px) saturate(1.2);transform:scale(1.25)}
 .answ{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:16px}.answ:has(>:only-child){grid-template-columns:1fr}.answ .ans{margin:0;width:auto;max-width:none;align-self:stretch;display:flex;flex-direction:column;justify-content:center}.answ .art{margin:0;justify-self:center}
@@ -811,7 +811,7 @@ function startTimer(){stopTimer();const t=$('qa').querySelector('.timer');if(!t)
   tick=setInterval(()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));c.textContent=fmt(s);if(s<=10)c.classList.add('low');if(s<=5&&s>0)beep(440,.08)},1000);
   tmr=setTimeout(()=>{clearInterval(tick);stopMusic();c.textContent='Время!';play('time',buzzer)},T*1000)}
 
-function drawBoard(){
+function drawBoard(){cats.forEach(c=>c.reveal&&c.q.forEach(q=>{new Image().src=q[4];new Image().src=q[5]}));
   const X=S.round===LAST()?(S.strike||[]):[],pick=striking();
   $('board').innerHTML=cats.map((c,ci)=>{const x=X.includes(ci);return (pick&&!x?`<button class="cat pick" data-strike="${ci}" aria-label="Вычеркнуть тему ${esc(c.n)}">${esc(c.n)}</button>`:`<div class="cat ${x?'struck':''}">${esc(c.n)}</div>`)+vals.map((v,r)=>`<button class="cell ${x?'x':''}" data-c="${ci}" data-r="${r}" ${S.used[ci+'-'+r]||x||pick?`disabled aria-label="${x?'Тема вычеркнута':S.used[ci+'-'+r]?'Сыграно':esc(c.n)+', '+v}"`:`aria-label="${esc(c.n)}, ${v}"`}>${v}</button>`).join('')}).join('');
 }
@@ -904,7 +904,7 @@ function showQ(){
   const auc=cur.type==='auc';if(auc)$('qv').textContent=cur.st.join(' / ');
   const who=auc?`<p style="margin:-8px 0 14px;opacity:.85">Ставки: ${S.teams.map((t,i)=>`<b>${esc(t.n)}</b> — ${cur.st[i]}`).join(' · ')}</p>`:cur.team==null?'':`<p style="margin:-8px 0 14px;opacity:.85">Отвечает: <b>${esc(S.teams[cur.team].n)}</b>, на кону ${cur.val}</p>`;
   const mel=S.pack?null:TUNES[q[1]];
-  $('qa').classList.remove('ph');const qi=cats[cur.ci].reveal?`<div class="reveal"><img class="o" src="${q[5]}" alt="Фотография"><img class="b" src="${q[4]}" alt="Фотография с размытой подсказкой"></div>`:q[4]==='blur'?(q[5]?`<div class="blurph" role="img" aria-label="Размытое фото-подсказка"><i style="background-image:url('${q[5]}')"></i></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
+  $('qa').classList.remove('ph');const qi=cats[cur.ci].reveal?`<div class="reveal"><img class="o" src="${q[5]}" alt="Фотография"><img class="b" src="${q[4]}" onload="this.parentNode.classList.add('ok')" alt="Фотография с размытой подсказкой"></div>`:q[4]==='blur'?(q[5]?`<div class="blurph" role="img" aria-label="Размытое фото-подсказка"><i style="background-image:url('${q[5]}')"></i></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
   $('qa').innerHTML=who+(qi?`<div class="art">${qi}</div>`:'')+(mel?`<div class="row" style="justify-content:center;margin:0 0 18px"><button class="big mel" id="melbtn"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Послушать ещё раз</button></div><p id="melnote" hidden style="margin:-8px 0 16px;color:#ffb3bc">Файл с отрывком не найден (${esc(mel.src||'')}). Ведущий, напойте сами!</p>`:'')+`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>auc?`<div class="opt"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></div>`:`<button class="opt" data-o="${i}"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></button>`).join('')}</div>${auc?aucPickers():''}<div id="after"><div class="row"><button class="big close" id="skip">Закрыть</button>${auc?'<button class="big" id="reveal" disabled>Показать ответ</button>':''}</div></div>`;
   show(true);startTimer();
   if(mel){playMel(mel);return}
