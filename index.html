@@ -417,7 +417,7 @@ const h1=[
   ["Как зовут человека, прославившегося как Hide the Pain Harold?", "Андраш Арато", "Он снимался для фотобанков, а стал мемом.", ["Ласло Ковач", "Иштван Надь", "Габор Сабо"], "show", "art/hard/a14.jpg"],
   ["Как звали кошку, известную всему миру как Grumpy Cat?", "Tardar Sauce", "Её недовольная мордочка — из-за карликовости.", ["Lil Bub", "Maru", "Keyboard Cat"], "show", "art/hard/a15.jpg"]]},
  {n:"MTV шоу 2010",q:[
-  ["В каком шоу рэпер Xzibit преображал старые автомобили?", "Тачку на прокачку", "Yo dawg, Xzibit прокачивал тачки.", ["Форсаж", "Автоподстава", "По домам!"], null, null],
+  ["В каком шоу рэпер Xzibit преображал старые автомобили?", "Тачку на прокачку", "Yo dawg, Xzibit прокачивал тачки.", ["Форсаж", "Автоподстава", "По домам!"], "art/hard/mtv1b.jpg", "art/hard/mtv1.jpg", "rv"],
   ["В каком шоу участники выбирали партнёра по содержимому его комнаты?", "Обыск и свидание", "Сначала обыск, потом свидание.", ["Следующий!", "Свидание вслепую", "Званые родители"], null, null],
   ["В каком шоу можно было закончить неудачное свидание одним словом?", "Следующий!", "Не понравился — «Следующий!»", ["Холостяк", "Один из пяти", "Любовь с первого взгляда"], null, null],
   ["В каком шоу зрители обсуждали и оценивали музыкальные клипы?", "12 злобных зрителей", "Двенадцать зрителей разносили клипы.", ["Хит-парад", "Музобоз", "Total Request Live"], null, null],
@@ -825,7 +825,7 @@ function startTimer(){stopTimer();const t=$('qa').querySelector('.timer');if(!t)
   tick=setInterval(()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));c.textContent=fmt(s);if(s<=10)c.classList.add('low');if(s<=5&&s>0)beep(440,.08)},1000);
   tmr=setTimeout(()=>{clearInterval(tick);stopMusic();c.textContent='Время!';play('time',buzzer)},T*1000)}
 
-function drawBoard(){cats.forEach(c=>c.q.forEach(q=>{if(c.reveal){new Image().src=q[4];new Image().src=q[5]}else if((/^(blur|show|gray)$/.test(q[4]))&&q[5])new Image().src=q[5]}));
+function drawBoard(){cats.forEach(c=>c.q.forEach(q=>{if(c.reveal||q[6]==='rv'){new Image().src=q[4];new Image().src=q[5]}else if((/^(blur|show|gray)$/.test(q[4]))&&q[5])new Image().src=q[5]}));
   const X=S.round===LAST()?(S.strike||[]):[],pick=striking();
   $('board').innerHTML=cats.map((c,ci)=>{const x=X.includes(ci);return (pick&&!x?`<button class="cat pick" data-strike="${ci}" aria-label="Вычеркнуть тему ${esc(c.n)}">${esc(c.n)}</button>`:`<div class="cat ${x?'struck':''}">${esc(c.n)}</div>`)+vals.map((v,r)=>`<button class="cell ${x?'x':''}" data-c="${ci}" data-r="${r}" ${S.used[ci+'-'+r]||x||pick?`disabled aria-label="${x?'Тема вычеркнута':S.used[ci+'-'+r]?'Сыграно':esc(c.n)+', '+v}"`:`aria-label="${esc(c.n)}, ${v}"`}>${v}</button>`).join('')}).join('');
 }
@@ -918,7 +918,7 @@ function showQ(){
   const auc=cur.type==='auc';if(auc)$('qv').textContent=cur.st.join(' / ');
   const who=auc?`<p style="margin:-8px 0 14px;opacity:.85">Ставки: ${S.teams.map((t,i)=>`<b>${esc(t.n)}</b> — ${cur.st[i]}`).join(' · ')}</p>`:cur.team==null?'':`<p style="margin:-8px 0 14px;opacity:.85">Отвечает: <b>${esc(S.teams[cur.team].n)}</b>, на кону ${cur.val}</p>`;
   const mel=S.pack?null:TUNES[q[1]];
-  $('qa').classList.remove('ph');const qi=cats[cur.ci].reveal?`<div class="reveal"><img class="o" src="${q[5]}" alt="Фотография"><img class="b" src="${q[4]}" onload="this.parentNode.classList.add('ok')" alt="Фотография с размытой подсказкой"></div>`:(/^(blur|show|gray)$/.test(q[4]))?(q[5]?`<div class="reveal one${q[4]==='blur'?' bl':q[4]==='gray'?' gr':''}"><img class="o" src="${q[5]}" onload="this.parentNode.classList.add('ok')" onerror="this.closest('.art').remove()" alt="${q[4]==='blur'?'Размытое фото-подсказка':'Фотография'}"></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
+  $('qa').classList.remove('ph');const qi=(cats[cur.ci].reveal||q[6]==='rv')?`<div class="reveal"><img class="o" src="${q[5]}" alt="Фотография"><img class="b" src="${q[4]}" onload="this.parentNode.classList.add('ok')" alt="Фотография с размытой подсказкой"></div>`:(/^(blur|show|gray)$/.test(q[4]))?(q[5]?`<div class="reveal one${q[4]==='blur'?' bl':q[4]==='gray'?' gr':''}"><img class="o" src="${q[5]}" onload="this.parentNode.classList.add('ok')" onerror="this.closest('.art').remove()" alt="${q[4]==='blur'?'Размытое фото-подсказка':'Фотография'}"></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
   $('qa').innerHTML=who+(qi?`<div class="art">${qi}</div>`:'')+(mel?`<div class="row" style="justify-content:center;margin:0 0 18px"><button class="big mel" id="melbtn"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Послушать ещё раз</button></div><p id="melnote" hidden style="margin:-8px 0 16px;color:#ffb3bc">Файл с отрывком не найден (${esc(mel.src||'')}). Ведущий, напойте сами!</p>`:'')+`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>auc?`<div class="opt"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></div>`:`<button class="opt" data-o="${i}"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></button>`).join('')}</div>${auc?aucPickers():''}<div id="after"><div class="row"><button class="big close" id="skip">Закрыть</button>${auc?'<button class="big" id="reveal" disabled>Показать ответ</button>':''}</div></div>`;
   show(true);startTimer();
   if(mel){playMel(mel);return}
@@ -953,7 +953,7 @@ function aucUnreveal(){if(cur_a)cur_a.pause();cur.revealed=false;marks={};$('qa'
 const hist=[];function snap(){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();$('undo').disabled=false}
 function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());usePack();save();setRound();drawBoard();drawTeams();show(false);$('undo').disabled=!hist.length}
 // Картинка к ответу: в части 2 — настоящее фото (вместо карточки-подсказки), в части 1 — ART.
-function ansArt(q){if(cats[cur.ci].reveal||/^(blur|show|gray)$/.test(q[4])){const r=$('qa').querySelector('.reveal');if(r)r.classList.add('done');return ''}
+function ansArt(q){if(cats[cur.ci].reveal||q[6]==='rv'||/^(blur|show|gray)$/.test(q[4])){const r=$('qa').querySelector('.reveal');if(r)r.classList.add('done');return ''}
  if(q[5]){$('qa').classList.add('ph');return `<div class="art photo"><img src="${q[5]}" alt="Фото к ответу" onerror="this.closest('.art').remove();document.getElementById('qa').classList.remove('ph')"></div>`}
  const a=ART[cats[cur.ci].n+"|"+q[1]]||ART[q[1]];return a?`<div class="art">${a}</div>`:''}
 function unpick(){$('qa').querySelector('.reveal')?.classList.remove('done');if(cur_a)cur_a.pause();marks={};$('qa').classList.remove('ph');
