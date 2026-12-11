@@ -572,7 +572,7 @@ const h5=[
   ["Какая рыба была рыбой мечты?", "Язь", "«Вот такой язь!»", ["Сом", "Лещ", "Карась"], "show", "art/hard/rm06.jpg"],
   ["Что Славик просил запилить обратно?", "Дверь", "«Славик, запили мне дверь обратно!»", ["Окно", "Шкаф", "Забор"], "show", "art/hard/rm07.jpg"],
   ["Продолжите: «Ломай меня…»", "Полностью", "«Ломай меня полностью!»", ["Аккуратно", "Быстрее", "Немножко"], "show", "art/hard/rm08.jpg"],
-  ["Какого цвета НЕ был борщ с капусткой?", "Красного", "Борщ с капусткой, но не красный.", ["Зелёного", "Белого", "Жёлтого"], "show", "art/hard/rm09.jpg"],
+  ["Какого цвета НЕ был борщ с капусткой?", "Красного", "Борщ с капусткой, но не красный.", ["Зелёного", "Белого", "Жёлтого"], null, "art/hard/rm09.jpg"],
   ["Как звали собаку из видео «Это фиаско, братан»?", "Стив", "Стив, это фиаско, братан.", ["Рекс", "Боб", "Хатико"], "show", "art/hard/rm10.jpg"]]},
  {n:"Лукашенко: мемология",q:[
   ["Какой процент фигурировал в прозвище Лукашенко, ставшем мемом в 2020 году?", "3%", "«Саша 3%» — мем по нерепрезентативным онлайн-опросам 2020 года, а не официальный результат выборов.", ["1%", "5%", "13%"], null, "art/hard/q121.jpg"],
@@ -594,6 +594,7 @@ const LOCK_ROUNDS=false;
 function setRound(){S.reached=LOCK_ROUNDS?Math.max(S.reached??S.round,S.round):LAST();cats=rounds[S.round];vals=[1,2,3,4,5].map(x=>x*100*(S.round+1));$('rnd').textContent=S.round===LAST()?'Финал':`Тур ${S.round+1} из ${rounds.length}`;document.querySelectorAll('#rsw button').forEach(b=>{const r=+b.dataset.rd;b.classList.toggle('on',r===S.round);b.classList.toggle('lock',r>S.reached);b.setAttribute('aria-disabled',r>S.reached);b.title=r>S.reached?'Откроется, когда пройдёте предыдущий тур':''});save()}
 function goRound(n){if(n===S.round||n>(S.reached??S.round))return;S.round=n;S.used={};S.sp=specials(rounds[n].length);S.fin=false;delete S.pending;delete S.strike;delete S.strk;if(n===LAST())startStrike();save();setRound();drawBoard();drawTeams()}
 const LAST=()=>rounds.length-1,NT=()=>S.teams.length,nxt=i=>(i+1)%NT(),MAXP=10;
+function G(){return S&&S.pack?{one:'игрок',One:'Игрок',Many:'Игроки',each:'Каждый игрок',who:'который',first:'Первым',lag:'первым вычёркивает отстающий',two:'Оба игрока',all:NT()>2?'все':'оба'}:{one:'команда',One:'Команда',Many:'Команды',each:'Каждая команда',who:'которая',first:'Первой',lag:'первой вычёркивает отстающая',two:'Обе команды',all:NT()>2?'все':'обе'}}
 const strikeN=()=>Math.min(NT(),4);
 function startStrike(){S.strike=[];S.strk=0;S.strk0=S.turn}
 const striking=()=>S.round===LAST()&&S.strk!=null&&S.strk<strikeN();
@@ -834,7 +835,7 @@ function avHtml(i,n){return i<2&&!S.pack?`<img src="art/avatar-${i+1}.jpg" alt="
 function drawTeams(){
   const pe=$('players');pe.classList.toggle('many',NT()>2);pe.style.setProperty('--n',NT());
   const top=Math.max(...S.teams.map(p=>p.s));
-  $('players').innerHTML=S.teams.map((p,i)=>`<div class="pl ${p.s===top&&top>0?'lead':''} ${!S.fin&&i===S.turn?'turn':''}"><div class="av"><div>${avHtml(i,p.n)}</div></div><div class="pod"><div class="plate"><input data-i="${i}" value="${esc(p.n)}" aria-label="Название команды"></div><div class="score ${p.s<0?'neg':''}">${p.s}</div></div></div>`).join('');
+  $('players').innerHTML=S.teams.map((p,i)=>`<div class="pl ${p.s===top&&top>0?'lead':''} ${!S.fin&&i===S.turn?'turn':''}"><div class="av"><div>${avHtml(i,p.n)}</div></div><div class="pod"><div class="plate"><input data-i="${i}" value="${esc(p.n)}" aria-label="${S.pack?"Имя игрока":"Название команды"}"></div><div class="score ${p.s<0?'neg':''}">${p.s}</div></div></div>`).join('');
   drawTurn();
 }
 function drawTurn(){$('turn').innerHTML=S.fin?'':striking()?`${esc(S.teams[S.turn].n)}, вычеркните <span>одну тему</span>: нажмите на её название <button class="ghost" id="nostrike">Не вычёркивать</button>`:`${esc(S.teams[S.turn].n)}, вы выбираете <span>вопрос</span>`}
@@ -896,17 +897,17 @@ function openCell(ci,r){
   if(type==='cat'){
     const other=nxt(S.turn);cur.team=other;play('cat',meow);
     $('qt').textContent='';
-    $('qa').innerHTML=`<div class="special"><img class="catimg" src="cat.webp" alt="Кот в мешке" width="260" height="300"><h2>Кот в мешке!</h2>${NT()>2?`<p>«${esc(S.teams[S.turn].n)}», кому отдаёте кота? Цена: ${vals[r]}.</p><div class="catto">${S.teams.map((t,j)=>j===S.turn?'':`<button class="tab ${j===other?'sel':''}" data-catto="${j}">${esc(t.n)}</button>`).join('')}</div>`:`<p>Вопрос обязательно отвечает команда «${esc(S.teams[other].n)}». Цена: ${vals[r]}.</p>`}<button class="big" id="go">Открыть вопрос</button></div>`;
+    $('qa').innerHTML=`<div class="special"><img class="catimg" src="cat.webp" alt="Кот в мешке" width="260" height="300"><h2>Кот в мешке!</h2>${NT()>2?`<p>«${esc(S.teams[S.turn].n)}», кому отдаёте кота? Цена: ${vals[r]}.</p><div class="catto">${S.teams.map((t,j)=>j===S.turn?'':`<button class="tab ${j===other?'sel':''}" data-catto="${j}">${esc(t.n)}</button>`).join('')}</div>`:`<p>На вопрос обязательно отвечает ${G().one} «${esc(S.teams[other].n)}». Цена: ${vals[r]}.</p>`}<button class="big" id="go">Открыть вопрос</button></div>`;
   }else if(type==='auc'){
     $('qt').textContent='';
     const mx=t=>Math.max(vals[r],S.teams[t].s);cur.mx=mx;
-    $('qa').innerHTML=`<div class="special"><h2>Аукцион!</h2><p>Каждая команда делает свою ставку: от ${vals[r]} до своего счёта. ${NT()>2?"Потом все":"Потом обе"} выбирают ответ, и только после этого ведущий показывает правильный.</p>
+    $('qa').innerHTML=`<div class="special"><h2>Аукцион!</h2><p>${G().each} делает свою ставку: от ${vals[r]} до своего счёта. Потом ${G().all} выбирают ответ, и только после этого ведущий показывает правильный.</p>
     <div class="auc">${S.teams.map((t,i)=>`<label class="lbl" for="bid${i}">${esc(t.n)} <small>(можно от ${vals[r]} до ${mx(i)})</small></label><div class="stake"><input id="bid${i}" type="number" inputmode="numeric" min="${vals[r]}" max="${mx(i)}" step="1" value="${vals[r]}"><button class="tab" data-allin="${i}">Ва-банк</button></div>`).join('')}
     <p id="biderr" class="biderr" role="alert" hidden></p>
     <button class="big" id="go">Ставки сделаны — открыть вопрос</button></div></div>`;
   }else if(type==='safe'){
     play('safe',()=>beep(760,.3));cur.team=S.turn;cur.val=vals[r]*2;$('qt').textContent='';$('qv').textContent=cur.val;
-    $('qa').innerHTML=`<div class="special"><h2>Вопрос без риска</h2><p>Команда «${esc(S.teams[S.turn].n)}» получает ${cur.val} за верный ответ и ничего не теряет за ошибку.</p><button class="big" id="go">Открыть вопрос</button></div>`;
+    $('qa').innerHTML=`<div class="special"><h2>Вопрос без риска</h2><p>${G().One} «${esc(S.teams[S.turn].n)}» получает ${cur.val} за верный ответ и ничего не теряет за ошибку.</p><button class="big" id="go">Открыть вопрос</button></div>`;
   }else{showQ();return}
   show(true);
 }
@@ -918,7 +919,7 @@ function showQ(){
   const auc=cur.type==='auc';if(auc)$('qv').textContent=cur.st.join(' / ');
   const who=auc?`<p style="margin:-8px 0 14px;opacity:.85">Ставки: ${S.teams.map((t,i)=>`<b>${esc(t.n)}</b> — ${cur.st[i]}`).join(' · ')}</p>`:cur.team==null?'':`<p style="margin:-8px 0 14px;opacity:.85">Отвечает: <b>${esc(S.teams[cur.team].n)}</b>, на кону ${cur.val}</p>`;
   const mel=S.pack?null:TUNES[q[1]];
-  $('qa').classList.remove('ph');const qi=(cats[cur.ci].reveal||q[6]==='rv')?`<div class="reveal"><img class="o" src="${q[5]}" alt="Фотография"><img class="b" src="${q[4]}" onload="this.parentNode.classList.add('ok')" alt="Фотография с размытой подсказкой"></div>`:(/^(blur|show|gray)$/.test(q[4]))?(q[5]?`<div class="reveal one${q[4]==='blur'?' bl':q[4]==='gray'?' gr':''}"><img class="o" src="${q[5]}" onload="this.parentNode.classList.add('ok')" onerror="this.closest('.art').remove()" alt="${q[4]==='blur'?'Размытое фото-подсказка':'Фотография'}"></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
+  $('qa').classList.remove('ph');const qi=(cats[cur.ci].reveal||q[6]==='rv')?`<div class="reveal"><img class="o" src="${q[5]}" alt="Фотография"><img class="b" src="${q[4]}" onload="const t=this;(t.decode?t.decode():Promise.resolve()).then(()=>t.parentNode.classList.add('ok'))" alt="Фотография с размытой подсказкой"></div>`:(/^(blur|show|gray)$/.test(q[4]))?(q[5]?`<div class="reveal one${q[4]==='blur'?' bl':q[4]==='gray'?' gr':''}"><img class="o" src="${q[5]}" onload="this.parentNode.classList.add('ok')" onerror="this.closest('.art').remove()" alt="${q[4]==='blur'?'Размытое фото-подсказка':'Фотография'}"></div>`:''):q[4]?`<img src="${q[4]}" alt="Картинка-подсказка" onerror="this.closest('.art').remove()">`:QART[q[1]];
   $('qa').innerHTML=who+(qi?`<div class="art">${qi}</div>`:'')+(mel?`<div class="row" style="justify-content:center;margin:0 0 18px"><button class="big mel" id="melbtn"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>Послушать ещё раз</button></div><p id="melnote" hidden style="margin:-8px 0 16px;color:#ffb3bc">Файл с отрывком не найден (${esc(mel.src||'')}). Ведущий, напойте сами!</p>`:'')+`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>auc?`<div class="opt"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></div>`:`<button class="opt" data-o="${i}"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></button>`).join('')}</div>${auc?aucPickers():''}<div id="after"><div class="row"><button class="big close" id="skip">Закрыть</button>${auc?'<button class="big" id="reveal" disabled>Показать ответ</button>':''}</div></div>`;
   show(true);startTimer();
   if(mel){playMel(mel);return}
@@ -974,14 +975,14 @@ function endRound(){
   cur={type:'fin'};const n=S.round+2,lo=S.teams.reduce((m,t,i)=>t.s<S.teams[m].s?i:m,0);
   $('qc').textContent=`Тур ${S.round+1} завершён`;$('qv').textContent='';
   $('qt').textContent=`Впереди ${n===rounds.length?'финал':'тур '+n}: цены от ${n*100} до ${n*500}`;
-  $('qa').innerHTML=`<p>${S.teams.map(t=>`${esc(t.n)}: <b>${t.s}</b>`).join(' &nbsp;·&nbsp; ')}</p><p>${n===rounds.length?'Финал':'Новый тур'} начинает команда, которая отстаёт: «${esc(S.teams[lo].n)}». На табло снова спрятаны коты в мешке, аукцион и вопрос без риска.${n===3?' Перед финалом каждая команда может вычеркнуть одну тему: первой вычёркивает отстающая.':''}</p><div class="row"><button class="big" id="nextr">${n===3?'Начать финал':'Начать тур '+n}</button></div>`;
+  $('qa').innerHTML=`<p>${S.teams.map(t=>`${esc(t.n)}: <b>${t.s}</b>`).join(' &nbsp;·&nbsp; ')}</p><p>${n===rounds.length?'Финал':'Новый тур'} начинает ${G().one}, ${G().who} отстаёт: «${esc(S.teams[lo].n)}». На табло снова спрятаны коты в мешке, аукцион и вопрос без риска.${n===3?` Перед финалом ${G().each.toLowerCase()} может вычеркнуть одну тему: ${G().lag}.`:''}</p><div class="row"><button class="big" id="nextr">${n===3?'Начать финал':'Начать тур '+n}</button></div>`;
   S.pending=lo;save();show(true);beep(523,.2);setTimeout(()=>beep(784,.3),200);
 }
 function nextRound(){S.round++;S.used={};S.sp=specials(rounds[S.round].length);S.turn=S.pending??S.turn;delete S.pending;if(S.round===LAST())startStrike();save();setRound();drawBoard();drawTeams();show(false)}
 function finalStakes(){
   S.fin=true;save();drawTeams();cur={type:'fin'};
   $('qc').textContent='Суперфинал';$('qv').textContent='';$('qt').textContent='Суперфинал';
-  $('qa').innerHTML=`<p>Тема: <b>${esc(FT)}</b>. Команды тайно делают ставки. Команда с отрицательным счётом может поставить до 100.</p>
+  $('qa').innerHTML=`<p>Тема: <b>${esc(FT)}</b>. ${G().Many} тайно делают ставки. ${G().One} с отрицательным счётом может поставить до 100.</p>
   <div class="fin">${S.teams.map((t,i)=>`<label>${esc(t.n)} <span>(счёт ${t.s})</span><input class="fs" data-i="${i}" type="number" inputmode="numeric" min="0" step="100" max="${Math.max(100,t.s)}" value="0"></label>`).join('')}</div>
   <button class="big" id="fq">Ставки сделаны</button>`;
   show(true);
@@ -991,7 +992,7 @@ function finalQ(){
   cur.opts=[final[1],...final[3]].map(t=>({t,k:t===final[1]})).sort(()=>Math.random()-.5);
   $('qt').textContent=final[0];
   $('qa').innerHTML=`<div class="timer"><i></i></div><div class="opts">${cur.opts.map((o,i)=>`<div class="opt"><span><i>${'АБВГ'[i]}.</i>${esc(o.t)}</span></div>`).join('')}</div>
-  <p>Каждая команда пишет ответ на бумажке. Когда выйдут 2 минуты, отметьте, кто угадал.</p>
+  <p>${G().each} пишет ответ на бумажке. Когда выйдут 2 минуты, отметьте, кто угадал.</p>
   <div class="who">${S.teams.map((t,i)=>`<div><em>${esc(t.n)}: ставка ${cur.st[i]}</em><button class="pm p" data-f="${i}" data-k="1">Верно</button><button class="pm m" data-f="${i}" data-k="-1">Неверно</button></div>`).join('')}</div>
   <div class="row"><button class="big" id="fdone">Подвести итоги</button></div>`;
   marks={};startTimer();speak([endDot(final[0]),...optSpeech(cur.opts)]);
@@ -1003,7 +1004,7 @@ function finalDone(){
   const top=Math.max(...S.teams.map(p=>p.s)),w=S.teams.filter(p=>p.s===top).map(p=>p.n);
   play('win',winfare);
   $('qc').textContent='Итоги';$('qv').textContent=top;
-  $('qt').textContent=w.length>1?'Ничья! Обе команды молодцы':`Великая победа: ${w[0]}!`;
+  $('qt').textContent=w.length>1?(w.length===NT()?(NT()>2?'Ничья! Все молодцы':`Ничья! ${G().two} молодцы`):`Ничья! Победа делится: ${w.join(', ')}`):`Великая победа: ${w[0]}!`;
   $('qa').innerHTML=`<div class="ans"><strong>Ответ суперфинала: ${esc(final[1])}</strong><span>${esc(final[2])}</span></div>${S.pack?'':`<div class="art"><img class="wide" src="art/pack/final.jpg" alt="Мцхета" onerror="this.closest('.art').remove()"></div>`}
   <p>${S.teams.map(t=>`${esc(t.n)}: <b>${t.s}</b>`).join(' &nbsp;·&nbsp; ')}</p>
   <div class="row"><button class="big" id="again">Сыграть ещё раз</button><button class="big close" id="skip">Закрыть</button></div>`;
@@ -1042,7 +1043,7 @@ $('qa').addEventListener('click',e=>{
     b.parentElement.querySelectorAll('.pm').forEach(x=>x.classList.toggle('sel',marks[i]===+x.dataset.k));
   }
 });
-$('players').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){S.teams[i].n=e.target.value||'Команда';save();drawTurn();}});
+$('players').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined){S.teams[i].n=e.target.value||G().One;save();drawTurn();}});
 $('reset').addEventListener('click',reset);
 $('undo').addEventListener('click',undo);
 function musLabel(){const b=$('mus');b.textContent=musOn?'Музыка: вкл':'Музыка: выкл';b.setAttribute('aria-pressed',musOn)}
@@ -1081,15 +1082,15 @@ function setPlayers(list){S.teams=list;S.turn=Math.min(S.turn,NT()-1);hist.lengt
 $('tlab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||flipping)return;
  if(b.id==='addp'&&NT()<MAXP){const pf=S.pack?'Игрок ':'Команда ';let k=1;while(S.teams.some(t=>t.n.trim()===pf+k))k++;setPlayers([...S.teams,{n:pf+k,s:0}]);const ins=$('tlab').querySelectorAll('input');ins[ins.length-1].select();ins[ins.length-1].focus()}
  else if(b.dataset.rm!==undefined&&NT()>2){setPlayers(S.teams.filter((_,i)=>i!==+b.dataset.rm))}});
-$('tlab').addEventListener('input',e=>{const i=e.target.dataset.ti;if(i!==undefined){S.teams[i].n=e.target.value||'Команда';save();drawTeams()}});
+$('tlab').addEventListener('input',e=>{const i=e.target.dataset.ti;if(i!==undefined){S.teams[i].n=e.target.value||G().One;save();drawTeams()}});
 function ting(){const a=sfx();if(!a)return;const t=a.currentTime+.01;tone(a,2400,t,.5,'triangle',.12);tone(a,3600,t+.02,.35,'sine',.06)}
 function drawLots(){flipping=true;$('flip').disabled=true;$('tres').textContent='';const n=NT(),r=Math.floor(Math.random()*n),steps=n*3+r;let k=0;
  const tick=()=>{const ls=$('tlab').querySelectorAll('.tn');ls.forEach((l,i)=>l.classList.toggle('hot',i===k%n));
-  if(k<steps){k++;beep(600+(k%n)*60,.05);setTimeout(tick,60+k*9)}else{ting();S.turn=r;save();drawTeams();$('tres').textContent=`Первым играет «${S.teams[r].n.trim()}»`;flipping=false;$('flip').disabled=false;$('flip').textContent='Бросить ещё раз'}};tick()}
+  if(k<steps){k++;beep(600+(k%n)*60,.05);setTimeout(tick,60+k*9)}else{ting();S.turn=r;save();drawTeams();$('tres').textContent=`${G().first} играет ${G().one} «${S.teams[r].n.trim()}»`;flipping=false;$('flip').disabled=false;$('flip').textContent='Бросить ещё раз'}};tick()}
 function flipCoin(){if(flipping)return;if(NT()>2){drawLots();return}flipping=true;$('flip').disabled=true;$('tres').textContent='';const r=Math.random()<.5?0:1;
  const from=coinA,to=from-(from%360)+360*5+(r?180:0);coinA=to;
  const an=$('coin').animate([{transform:`translateY(0) rotateX(${from}deg)`},{transform:`translateY(-38vh) rotateX(${(from+to)/2}deg) scale(1.15)`,offset:.48,easing:'ease-in'},{transform:`translateY(0) rotateX(${to}deg)`,offset:.9},{transform:`translateY(-14px) rotateX(${to}deg)`,offset:.95},{transform:`translateY(0) rotateX(${to}deg)`}],{duration:2000,easing:'ease-out',fill:'forwards'});
- an.onfinish=()=>{ting();S.turn=r;save();drawTeams();$('tres').textContent=`${r?'Решка':'Орёл'}! Первой играет команда «${S.teams[r].n.trim()}»`;flipping=false;$('flip').disabled=false;$('flip').textContent='Бросить ещё раз'}}
+ an.onfinish=()=>{ting();S.turn=r;save();drawTeams();$('tres').textContent=`${r?'Решка':'Орёл'}! ${G().first} играет ${G().one} «${S.teams[r].n.trim()}»`;flipping=false;$('flip').disabled=false;$('flip').textContent='Бросить ещё раз'}}
 function showSplash(){const sp=$('splash');if(!sp)return;drawCoin();$('tres').textContent='';$('flip').textContent='Бросить монетку';sp.hidden=false;requestAnimationFrame(()=>sp.classList.remove('off'))}
 $('flip').addEventListener('click',flipCoin);
 $('qa').addEventListener('click',e=>{if(e.target.closest('#melbtn')&&cur){const q=cats[cur.ci].q[cur.r];if(TUNES[q[1]])playMel(TUNES[q[1]])}});
