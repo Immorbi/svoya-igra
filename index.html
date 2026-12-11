@@ -785,7 +785,7 @@ function drawTurn(){$('turn').innerHTML=S.fin?'':striking()?`${esc(S.teams[S.tur
 let ttsOn=localStorage.getItem('svoya-tts')!=='0',ttsVoice=null;
 const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 let ttsVoices=[];
-function vScore(v){const n=v.name;return /Natural|Online|Neural/i.test(n)?50:/Premium/i.test(n)?40:/Enhanced|Улучш/i.test(n)?30:/Google/i.test(n)?20:/Milena|Милена|Yuri|Katya|Svetlana|Dmitry/i.test(n)?10:v.localService===false?5:0}
+function vScore(v){const n=v.name;return (/Dmitry|Дмитрий/i.test(n)?5:0)+(/Natural|Online|Neural/i.test(n)?50:/Premium/i.test(n)?40:/Enhanced|Улучш/i.test(n)?30:/Google/i.test(n)?20:/Milena|Милена|Yuri|Katya|Svetlana|Dmitry/i.test(n)?10:v.localService===false?5:0)}
 function vShort(v){return v?v.name.replace(/^(Microsoft|Google)\s*/i,'').replace(/\s*-\s*Russian.*$/i,'').replace(/\s*\(Russia\)/i,'').replace(/русский/i,'Google').trim():'—'}
 function ttsPick(){if(!TTS)return;ttsVoices=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));let want='';try{want=localStorage.getItem('svoya-voice')||''}catch(_){}ttsVoice=ttsVoices.find(v=>v.name===want)||ttsVoices[0]||null;voiceLabel()}
 function voiceLabel(){const b=$('voice');if(!b)return;b.hidden=!TTS||ttsVoices.length<2;b.textContent='Голос: '+vShort(ttsVoice);b.title='Сменить голос озвучки ('+ttsVoices.length+' русских голосов на этом устройстве)'}
