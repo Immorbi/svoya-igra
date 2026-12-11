@@ -525,7 +525,7 @@ const h4=[
   ["Столица какого штата — Франкфорт?", "Кентукки", "А не Луисвилл, как многие думают.", ["Теннесси", "Огайо", "Индиана"], null, "art/hard/a103.jpg"],
   ["В каком штате парламент состоит всего из одной палаты?", "Небраска", "С 1937 года, и депутаты там формально беспартийные.", ["Вермонт", "Айова", "Аляска"], null, "art/hard/a104.jpg"],
   ["Какой штат граничит только с одним другим штатом США?", "Мэн", "Его единственный сосед — Нью-Гэмпшир.", ["Флорида", "Вашингтон", "Род-Айленд"], null, "art/hard/a105.jpg"]]},
- {n:"Страны по контуру",q:[
+ {n:"Страны по контуру 2.0",q:[
   ["Какой стране принадлежит этот контур?", "Кыргызстан", "Горная страна в Центральной Азии, столица — Бишкек.", ["Таджикистан", "Туркменистан", "Узбекистан"], "art/hard/q106.png", null],
   ["Какой стране принадлежит этот контур?", "Бенин", "Узкая полоска в Западной Африке, родина культа вуду.", ["Того", "Гана", "Буркина-Фасо"], "art/hard/q107.png", null],
   ["Какой стране принадлежит этот контур?", "Суринам", "Единственная нидерландскоязычная страна Южной Америки.", ["Гайана", "Французская Гвиана", "Уругвай"], "art/hard/q108.png", null],
@@ -557,7 +557,7 @@ const h5=[
   ["Какой предмет домашнего обихода стал символом протестного мема «Стоп таракан!»?", "Тапок", "Тапок — чтобы прихлопнуть «таракана»: символ протестов в Беларуси 2020 года.", ["Веник", "Сковородка", "Мухобойка"], null, "art/hard/q123.jpg"],
   ["Во время хоккейного интервью в 2020 году с каким бытовым прибором Лукашенко сравнил ледовую арену?", "С холодильником", "Ледовая арена, по его словам, — это холодильник, где вирус не выживает.", ["С пылесосом", "С телевизором", "С микроволновкой"], null, "art/hard/q124.jpg"],
   ["Как назывался белорусский сатирический проект, название которого отсылало к самой узнаваемой детали внешности Лукашенко?", "«Усы Лукашенко»", "Самая узнаваемая деталь — усы.", ["«Чуб Лукашенко»", "«Лысина Лукашенко»", "«Брови Лукашенко»"], null, "art/hard/q125.jpg"]]},
- {n:"Страны по контуру 2.0",q:[
+ {n:"Страны по контуру",q:[
   ["Какой стране принадлежит этот контур?", "Португалия", "Материковая Португалия без островов.", ["Испания", "Чили", "Греция"], "art/hard/q126.png", null],
   ["Какой стране принадлежит этот контур?", "Вьетнам", "Узкая S-образная страна в Юго-Восточной Азии.", ["Лаос", "Камбоджа", "Чили"], "art/hard/q127.png", null],
   ["Какой стране принадлежит этот контур?", "Хорватия", "Характерная «подкова» вдоль Адриатики.", ["Словения", "Босния и Герцеговина", "Сербия"], "art/hard/q128.png", null],
@@ -581,9 +581,9 @@ let final=final0,FT='Древняя Грузия';
 const HALL=[...h1,...h2,...h3,...h4,...h5],hpick=l=>l.map(n=>{const c=HALL.find(c=>c.n===n);if(!c)throw Error('Нет темы: '+n);return c});
 const HR=[
  hpick(['Мемы 2010-х','Реклама, за которую стыдно','Симпсоны','Продолжите фразу Лукашенко','Странные фобии','Культовые видеоигры','Русские реалити-шоу']),
- hpick(['Старый ВКонтакте','Паша Техник','Южный парк','Город или диагноз?','Страны по контуру 2.0','Безумные диктаторы','Лукашенко: мемология']),
+ hpick(['Старый ВКонтакте','Паша Техник','Южный парк','Город или диагноз?','Страны по контуру','Безумные диктаторы','Лукашенко: мемология']),
  hpick(['Алексей Навальный','Беларусь','Штаты США','Динозавры','Угадай фильм по ковру','Странная архитектура','Русский рейв']),
- hpick(['Мода нулевых','Капитализм','Грибы','Секты и культы','Страны по контуру','Цитаты Лукашенко'])];
+ hpick(['Мода нулевых','Капитализм','Грибы','Секты и культы','Страны по контуру 2.0','Цитаты Лукашенко'])];
 const PACKS=[{r:[r1,r2,r3],f:final0,ft:'Древняя Грузия'},{r:HR,f:hfinal,ft:'MTV'}];
 function usePack(){const p=PACKS[S.pack||0]||PACKS[0];rounds=p.r;final=p.f;FT=p.ft;cats=rounds[S.round||0];
  document.querySelectorAll('#packs button').forEach(b=>{const on=+b.dataset.pack===(S.pack||0);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
@@ -821,10 +821,10 @@ const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 let ttsVoices=[],neuOn=true;
 function vScore(v){const n=v.name;return (/Dmitry|Дмитрий/i.test(n)?5:0)+(/Natural|Online|Neural/i.test(n)?50:/Premium/i.test(n)?40:/Enhanced|Улучш/i.test(n)?30:/Google/i.test(n)?20:/Milena|Милена|Yuri|Katya|Svetlana|Dmitry/i.test(n)?10:v.localService===false?5:0)}
 function vShort(v){return v?v.name.replace(/^(Microsoft|Google)\s*/i,'').replace(/\s*-\s*Russian.*$/i,'').replace(/\s*\(Russia\)/i,'').replace(/русский/i,'Google').trim():'—'}
-function ttsPick(){let want='';try{want=localStorage.getItem('svoya-voice')||''}catch(_){}
- ttsVoices=TTS?speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a)):[];
- const sys=ttsVoices.find(v=>v.name===want);neuOn=!sys&&!neuFail;ttsVoice=sys||ttsVoices[0]||null;voiceLabel()}
-function voiceLabel(){const b=$('voice');if(!b)return;const n=ttsVoices.length+(neuFail?0:1);b.hidden=n<2;
+// Голоса устройства (Google и т.п.) — только запасной вариант, если нейроголос не загрузился.
+function ttsPick(){ttsVoices=TTS?speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a)):[];
+ neuOn=!neuFail;ttsVoice=ttsVoices[0]||null;voiceLabel()}
+function voiceLabel(){const b=$('voice');if(!b)return;b.hidden=true;return;
  b.textContent='Голос: '+(neuOn?'Дмитрий'+(NEU?'':' (загрузка…)'):vShort(ttsVoice));b.title='Сменить голос озвучки'}
 if(TTS)speechSynthesis.addEventListener?.('voiceschanged',ttsPick);
 function ttsLabel(){const b=$('tts');if(!b)return;b.hidden=false;b.textContent='Озвучка: '+(ttsOn?'вкл':'выкл');b.setAttribute('aria-pressed',ttsOn)}
@@ -840,8 +840,8 @@ function speak(text,after){let done=false;const fin=()=>{if(done)return;done=tru
  const parts=(Array.isArray(text)?text:[text]).map(x=>String(x||'').trim()).filter(Boolean);
  if(!ttsOn||!parts.length){fin();return}
  stopSpeech();
- if(neuOn&&NEU){neuSpeak(parts,fin);setTimeout(fin,parts.join(' ').length*160+25000);return}
- if(neuOn)neuLoad();
+ if(neuOn){const tok={};ttsQ=tok;const go=()=>{if(ttsQ!==tok)return;if(NEU){neuSpeak(parts,fin);setTimeout(fin,parts.join(' ').length*160+25000)}else sysSpeak(parts.join(' '),fin)};
+  if(NEU)go();else{const p=neuLoad();p?p.then(go,go):go()}return}
  sysSpeak(parts.join(' '),fin)}
 const ROM={I:1,V:5,X:10,L:50,C:100,D:500,M:1000},rom=r=>[...r].reduce((t,c,i,a)=>t+(ROM[c]<(ROM[a[i+1]]||0)?-ROM[c]:ROM[c]),0);
 // Римские цифры нейроголос читает по буквам: «XII век» → «12 век».
@@ -854,12 +854,13 @@ function neuSpeak(parts,fin){const q={};ttsQ=q;if(!ttsA)ttsA=new Audio();const p
  next()}
 function sysSpeak(text,fin){
  if(!TTS){fin();return}
- try{const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';if(ttsVoice)u.voice=ttsVoice;u.rate=1;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
+ try{const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';if(ttsVoice)u.voice=ttsVoice;u.rate=.9;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
   setTimeout(fin,Math.max(4000,text.length*95))}catch(_){fin()}}
 ttsPick();
 if(ttsOn&&neuOn)setTimeout(neuLoad,1500);
 const endDot=t=>/[.!?…]$/.test(t.trim())?t.trim():t.trim()+'.';
-const optSpeech=o=>o.length?['Варианты:',...o.flatMap((x,i)=>['АБВГ'[i]+'.',endDot(x.t)])]:[];
+// Варианты читаются как «Вариант А — …, вариант Бэ — …» (буквы написаны так, как их произносят).
+const optSpeech=o=>o.map((x,i)=>'Вариант '+['А','Бэ','Вэ','Гэ'][i]+'. '+endDot(x.t));
 function qSpeech(q){return [endDot(q[0]),...optSpeech(cur&&cur.opts||[])]}
 function show(on){$('ov').classList.toggle('on',on);if(!on){stopSpeech();stopMel();stopTimer();cur=null;$('clock').textContent='';if(cur_a)cur_a.pause()}}
 
