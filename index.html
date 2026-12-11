@@ -821,11 +821,15 @@ const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
 let ttsVoices=[],neuOn=true;
 function vScore(v){const n=v.name;return (/Dmitry|Дмитрий/i.test(n)?5:0)+(/Natural|Online|Neural/i.test(n)?50:/Premium/i.test(n)?40:/Enhanced|Улучш/i.test(n)?30:/Google/i.test(n)?20:/Milena|Милена|Yuri|Katya|Svetlana|Dmitry/i.test(n)?10:v.localService===false?5:0)}
 function vShort(v){return v?v.name.replace(/^(Microsoft|Google)\s*/i,'').replace(/\s*-\s*Russian.*$/i,'').replace(/\s*\(Russia\)/i,'').replace(/русский/i,'Google').trim():'—'}
-// Голоса устройства (Google и т.п.) — только запасной вариант, если нейроголос не загрузился.
-function ttsPick(){ttsVoices=TTS?speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a)):[];
- neuOn=!neuFail;ttsVoice=ttsVoices[0]||null;voiceLabel()}
-function voiceLabel(){const b=$('voice');if(!b)return;b.hidden=true;return;
- b.textContent='Голос: '+(neuOn?'Дмитрий'+(NEU?'':' (загрузка…)'):vShort(ttsVoice));b.title='Сменить голос озвучки'}
+// Голоса на выбор: нейроголос «Дмитрий» и, если есть на устройстве (iPhone, iPad, Mac), «Милена».
+// Остальные голоса устройства (Google и т.п.) не предлагаются — только запасной вариант, если нейроголос не загрузился.
+let sysAll=[];
+function ttsPick(){let want='';try{want=localStorage.getItem('svoya-voice')||''}catch(_){}
+ sysAll=TTS?speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a)):[];
+ ttsVoices=sysAll.filter(v=>/Milena|Милена/i.test(v.name)).sort((a,b)=>/Enhanced|Premium|Улучш/i.test(b.name)-/Enhanced|Premium|Улучш/i.test(a.name)).slice(0,1);
+ const sys=ttsVoices.find(v=>v.name===want);neuOn=!sys&&!neuFail;ttsVoice=sys||ttsVoices[0]||sysAll[0]||null;voiceLabel()}
+function voiceLabel(){const b=$('voice');if(!b)return;const n=ttsVoices.length+(neuFail?0:1);b.hidden=n<2;
+ b.textContent='Голос: '+(neuOn?'Дмитрий'+(NEU?'':' (загрузка…)'):(ttsVoice?'Милена':'—'));b.title='Сменить голос озвучки'}
 if(TTS)speechSynthesis.addEventListener?.('voiceschanged',ttsPick);
 function ttsLabel(){const b=$('tts');if(!b)return;b.hidden=false;b.textContent='Озвучка: '+(ttsOn?'вкл':'выкл');b.setAttribute('aria-pressed',ttsOn)}
 // Нейросетевой голос «Дмитрий» (Piper) работает прямо в браузере: файлы в папке tts/, при первом запуске
