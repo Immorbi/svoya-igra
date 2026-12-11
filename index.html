@@ -818,32 +818,46 @@ function drawTurn(){$('turn').innerHTML=S.fin?'':striking()?`${esc(S.teams[S.tur
 // Озвучка вопросов (голос системы, работает без интернета, если в устройстве есть русский голос).
 let ttsOn=localStorage.getItem('svoya-tts')!=='0',ttsVoice=null;
 const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
-let ttsVoices=[];
+let ttsVoices=[],neuOn=true;
 function vScore(v){const n=v.name;return (/Dmitry|Дмитрий/i.test(n)?5:0)+(/Natural|Online|Neural/i.test(n)?50:/Premium/i.test(n)?40:/Enhanced|Улучш/i.test(n)?30:/Google/i.test(n)?20:/Milena|Милена|Yuri|Katya|Svetlana|Dmitry/i.test(n)?10:v.localService===false?5:0)}
 function vShort(v){return v?v.name.replace(/^(Microsoft|Google)\s*/i,'').replace(/\s*-\s*Russian.*$/i,'').replace(/\s*\(Russia\)/i,'').replace(/русский/i,'Google').trim():'—'}
-function ttsPick(){if(!TTS)return;ttsVoices=speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));let want='';try{want=localStorage.getItem('svoya-voice')||''}catch(_){}ttsVoice=ttsVoices.find(v=>v.name===want)||ttsVoices[0]||null;voiceLabel()}
-function voiceLabel(){const b=$('voice');if(!b)return;b.hidden=!TTS||ttsVoices.length<2||TTSH.size>0;b.textContent='Голос: '+vShort(ttsVoice);b.title='Сменить голос озвучки ('+ttsVoices.length+' русских голосов на этом устройстве)'}
-if(TTS){ttsPick();speechSynthesis.addEventListener?.('voiceschanged',ttsPick)}
-function ttsLabel(){const b=$('tts');if(!b)return;b.hidden=!TTS;b.textContent='Озвучка: '+(ttsOn?'вкл':'выкл');b.setAttribute('aria-pressed',ttsOn)}
-// Записанная озвучка (голос Dmitry): audio/tts/<хеш текста>.mp3; список хешей ниже генерирует tts_build.py.
-const TTSH=new Set(/*TTSH*/''/*/TTSH*/.split(',').filter(Boolean));
-const tHash=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
-let ttsA=null,ttsQ=null;
+function ttsPick(){let want='';try{want=localStorage.getItem('svoya-voice')||''}catch(_){}
+ ttsVoices=TTS?speechSynthesis.getVoices().filter(v=>/^ru/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a)):[];
+ const sys=ttsVoices.find(v=>v.name===want);neuOn=!sys&&!neuFail;ttsVoice=sys||ttsVoices[0]||null;voiceLabel()}
+function voiceLabel(){const b=$('voice');if(!b)return;const n=ttsVoices.length+(neuFail?0:1);b.hidden=n<2;
+ b.textContent='Голос: '+(neuOn?'Дмитрий'+(NEU?'':' (загрузка…)'):vShort(ttsVoice));b.title='Сменить голос озвучки'}
+if(TTS)speechSynthesis.addEventListener?.('voiceschanged',ttsPick);
+function ttsLabel(){const b=$('tts');if(!b)return;b.hidden=false;b.textContent='Озвучка: '+(ttsOn?'вкл':'выкл');b.setAttribute('aria-pressed',ttsOn)}
+// Нейросетевой голос «Дмитрий» (Piper) работает прямо в браузере: файлы в папке tts/, при первом запуске
+// браузер загружает модель (~80 МБ) и запоминает её. Пока она грузится, читает голос устройства.
+let NEU=null,neuFail=false,neuP=null,ttsA=null,ttsQ=null;
+function neuLoad(){if(neuP||neuFail)return neuP;
+ neuP=import('./tts/piper.js').then(m=>m.load().then(()=>{NEU=m;voiceLabel();return m})).catch(e=>{console.warn('Нейроголос не загрузился',e);neuFail=true;neuOn=false;ttsPick()});return neuP}
+// iOS разрешает звук только после касания: «разблокируем» плеер озвучки первым нажатием.
+addEventListener('pointerdown',()=>{if(ttsA)return;ttsA=new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=');ttsA.play().catch(()=>{})},{once:true,capture:true});
 function stopSpeech(){ttsQ=null;if(ttsA)try{ttsA.pause()}catch(_){}if(TTS)try{speechSynthesis.cancel()}catch(_){}}
 function speak(text,after){let done=false;const fin=()=>{if(done)return;done=true;after&&after()};
  const parts=(Array.isArray(text)?text:[text]).map(x=>String(x||'').trim()).filter(Boolean);
  if(!ttsOn||!parts.length){fin();return}
  stopSpeech();
- if(parts.every(p=>TTSH.has(tHash(p)))){
-  if(!ttsA)ttsA=new Audio();const q={i:0};ttsQ=q;
-  const bad=()=>{if(ttsQ!==q)return;ttsQ=null;sysSpeak(parts.slice(Math.max(0,q.i-1)).join(' '),fin)};
-  const next=()=>{if(ttsQ!==q)return;if(q.i>=parts.length){ttsQ=null;fin();return}ttsA.src='audio/tts/'+tHash(parts[q.i++])+'.mp3';const pr=ttsA.play();pr&&pr.catch(bad)};
-  ttsA.onended=next;ttsA.onerror=bad;next();setTimeout(fin,parts.join(' ').length*110+8000);return}
+ if(neuOn&&NEU){neuSpeak(parts,fin);setTimeout(fin,parts.join(' ').length*160+25000);return}
+ if(neuOn)neuLoad();
  sysSpeak(parts.join(' '),fin)}
+const ROM={I:1,V:5,X:10,L:50,C:100,D:500,M:1000},rom=r=>[...r].reduce((t,c,i,a)=>t+(ROM[c]<(ROM[a[i+1]]||0)?-ROM[c]:ROM[c]),0);
+// Римские цифры нейроголос читает по буквам: «XII век» → «12 век».
+const sayNorm=t=>t.replace(/(^|[\s(«])([IVXL]{2,}|[IVX])(?=[\s,.)»–-]|$)/g,(m,p,r,o,str)=>{const after=str.slice(o+m.length,o+m.length+14);return /^[A-Za-z]/.test(after.trim())&&r.length<2?m:p+rom(r)});
+function neuSpeak(parts,fin){const q={};ttsQ=q;if(!ttsA)ttsA=new Audio();const pr=[];
+ const get=i=>pr[i]||(pr[i]=NEU.wav(sayNorm(parts[i])).then(b=>URL.createObjectURL(b)));
+ const bad=k=>{if(ttsQ!==q)return;ttsQ=null;sysSpeak(parts.slice(k).join(' '),fin)};
+ let i=0;const next=()=>{if(ttsQ!==q)return;if(i>=parts.length){ttsQ=null;fin();return}const k=i++;
+  get(k).then(u=>{if(ttsQ!==q)return;if(k+1<parts.length)get(k+1);ttsA.onended=()=>{URL.revokeObjectURL(u);next()};ttsA.onerror=()=>bad(k);ttsA.src=u;const p=ttsA.play();p&&p.catch(()=>bad(k))},()=>bad(k))};
+ next()}
 function sysSpeak(text,fin){
  if(!TTS){fin();return}
  try{const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';if(ttsVoice)u.voice=ttsVoice;u.rate=1;u.onend=fin;u.onerror=fin;speechSynthesis.speak(u);
   setTimeout(fin,Math.max(4000,text.length*95))}catch(_){fin()}}
+ttsPick();
+if(ttsOn&&neuOn)setTimeout(neuLoad,1500);
 const endDot=t=>/[.!?…]$/.test(t.trim())?t.trim():t.trim()+'.';
 const optSpeech=o=>o.length?['Варианты:',...o.flatMap((x,i)=>['АБВГ'[i]+'.',endDot(x.t)])]:[];
 function qSpeech(q){return [endDot(q[0]),...optSpeech(cur&&cur.opts||[])]}
@@ -1004,7 +1018,7 @@ $('players').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==unde
 $('reset').addEventListener('click',reset);
 $('undo').addEventListener('click',undo);
 function musLabel(){const b=$('mus');b.textContent=musOn?'Музыка: вкл':'Музыка: выкл';b.setAttribute('aria-pressed',musOn)}
-$('voice').addEventListener('click',()=>{if(!ttsVoices.length)return;const i=ttsVoices.indexOf(ttsVoice);ttsVoice=ttsVoices[(i+1)%ttsVoices.length];try{localStorage.setItem('svoya-voice',ttsVoice.name)}catch(_){}voiceLabel();if(ttsOn)speak('Здравствуйте! Так звучит этот голос.')});
+$('voice').addEventListener('click',()=>{const L=[...(neuFail?[]:['neuro']),...ttsVoices];if(L.length<2)return;const cur0=neuOn?'neuro':ttsVoice;const nx=L[(L.indexOf(cur0)+1)%L.length];if(nx==='neuro'){neuOn=true;neuLoad()}else{neuOn=false;ttsVoice=nx}try{localStorage.setItem('svoya-voice',nx==='neuro'?'':nx.name)}catch(_){}voiceLabel();if(ttsOn)speak('Здравствуйте! Так звучит этот голос.')});
 $('tts').addEventListener('click',()=>{ttsOn=!ttsOn;try{localStorage.setItem('svoya-tts',ttsOn?'1':'0')}catch(_){}ttsLabel();if(!ttsOn)stopSpeech()});
 $('qt').addEventListener('click',()=>{if(!cur||cur.ci==null||!$('qa').querySelector('.opts'))return;const q=cats[cur.ci].q[cur.r];const was=ttsOn;ttsOn=true;speak(qSpeech(q));ttsOn=was});
 ttsLabel();
